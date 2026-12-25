@@ -18,7 +18,7 @@ export default {
     const cors={
       "Access-Control-Allow-Origin":originAllowed?origin:"null",
       "Vary":"Origin",
-      "Access-Control-Allow-Methods":"POST, OPTIONS",
+      "Access-Control-Allow-Methods":"GET, POST, OPTIONS",
       "Access-Control-Allow-Headers":"Content-Type",
       "Access-Control-Max-Age":"86400"
     };
@@ -27,9 +27,12 @@ export default {
       return new Response(null,{status:204,headers:cors});
     }
     const url=new URL(request.url);
-    if(url.pathname!=="/chat")return json({error:"Not found"},404,cors);
-    if(request.method!=="POST")return json({error:"Method not allowed"},405,{...cors,"Allow":"POST, OPTIONS"});
     if(!originAllowed)return json({error:"Origin not allowed"},403,cors);
+    if(url.pathname==="/health" && request.method==="GET"){
+      return json({ok:true,service:"My AI Companion Worker",aiConfigured:Boolean(env.AI_API_KEY)},200,cors);
+    }
+    if(url.pathname!=="/chat")return json({error:"Not found"},404,cors);
+    if(request.method!=="POST")return json({error:"Method not allowed"},405,{...cors,"Allow":"GET, POST, OPTIONS"});
     if(!env.AI_API_KEY)return json({error:"Server AI secret is not configured"},503,cors);
 
     let body;
