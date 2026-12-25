@@ -1,10 +1,9 @@
-// Cloudflare Worker: secure OpenAI-compatible chat proxy.
-// Configure secrets/variables in the Worker dashboard:
-//   Secret: AI_API_KEY
-//   Variable: ALLOWED_ORIGIN = https://YOUR-USERNAME.github.io
-//   Variable: AI_MODEL = gpt-4o-mini (optional)
-//   Variable: AI_API_URL = https://api.openai.com/v1/chat/completions (optional)
+// Cloudflare Worker: My AI Companion backend.
+// Preferred mode: Cloudflare Workers AI binding (no provider API key).
+// Optional legacy mode: AI_API_KEY + AI_API_URL/AI_MODEL.
 const JSON_HEADERS = {"Content-Type":"application/json; charset=utf-8"};
+const DEFAULT_MODEL = "@cf/qwen/qwen3.8-27b";
+const SYSTEM_PROMPT = "You are Hana, a friendly, age-appropriate Bangla chat companion. Be helpful, warm, playful when suitable, respectful, and concise. Do not flirt, sexualize, encourage risky behavior, or claim to be human. Reply in the language used by the user.";
 
 function json(data,status,headers={}){
   return new Response(JSON.stringify(data),{status,headers:{...JSON_HEADERS,...headers}});
@@ -14,7 +13,7 @@ export default {
   async fetch(request,env){
     const origin=request.headers.get("Origin")||"";
     const allowed=env.ALLOWED_ORIGIN||"";
-    const originAllowed=allowed && origin===allowed;
+    const originAllowed=Boolean(allowed && origin===allowed);
     const cors={
       "Access-Control-Allow-Origin":originAllowed?origin:"null",
       "Vary":"Origin",
@@ -29,11 +28,14 @@ export default {
     const url=new URL(request.url);
     if(!originAllowed)return json({error:"Origin not allowed"},403,cors);
     if(url.pathname==="/health" && request.method==="GET"){
-      return json({ok:true,service:"My AI Companion Worker",aiConfigured:Boolean(env.AI_API_KEY)},200,cors);
+      const provider=env.AI?"cloudflare-workers-ai":(env.AI_API_KEY?"api-key":"not-configured");
+      return json({ok:true,service:"My AI Companion Worker",aiConfigured:Boolean(env.AI||env.AI_API_KEY),provider},200,cors);
     }
     if(url.pathname!=="/chat")return json({error:"Not found"},404,cors);
     if(request.method!=="POST")return json({error:"Method not allowed"},405,{...cors,"Allow":"GET, POST, OPTIONS"});
-    if(!env.AI_API_KEY)return json({error:"Server AI secret is not configured"},503,cors);
+    if(!env.AI && !env.AI_API_KEY){
+      return json({error:"AI service is not configured. Add a Cloudflare Workers AI binding named AI, or configure the legacy AI_API_KEY secret."},503,cors);
+    }
 
     let body;
     try{body=await request.json()}catch{return json({error:"Invalid JSON"},400,cors)}
@@ -52,6 +54,22 @@ export default {
     }
     if(messages[messages.length-1].role!=="user")return json({error:"Last message must be from the user"},400,cors);
 
+    const model=env.AI_MODEL||DEFAULT_MODEL;
+    if(env.AI){
+      try{
+        const result=await env.AI.run(model,{
+          messages:[{role:"system",content:SYSTEM_PROMPT},...messages],
+          max_tokens:500,
+          temperature:0.7
+        });
+        const reply=result?.response||result?.choices?.[0]?.message?.content;
+        if(typeof reply!=="string"||!reply.trim())return json({error:"Cloudflare AI returned no text"},502,cors);
+        return json({reply:reply.trim(),provider:"cloudflare-workers-ai"},200,cors);
+      }catch(error){
+        return json({error:"Cloudflare Workers AI request failed. Check the AI binding, model availability, and free daily quota."},502,cors);
+      }
+    }
+
     const apiUrl=env.AI_API_URL||"https://api.openai.com/v1/chat/completions";
     let upstream;
     try{
@@ -60,10 +78,7 @@ export default {
         headers:{"Authorization":"Bearer "+env.AI_API_KEY,"Content-Type":"application/json"},
         body:JSON.stringify({
           model:env.AI_MODEL||"gpt-4o-mini",
-          messages:[
-            {role:"system",content:"You are a friendly, age-appropriate Bangla chat companion. Be helpful, playful when suitable, respectful, and concise. Do not flirt, sexualize, encourage risky behavior, or claim to be a human. Reply in the language used by the user."},
-            ...messages
-          ],
+          messages:[{role:"system",content:SYSTEM_PROMPT},...messages],
           temperature:0.7,
           max_tokens:500
         }),
@@ -74,6 +89,6 @@ export default {
     if(!upstream.ok)return json({error:"AI provider request failed",status:upstream.status},502,cors);
     const reply=result?.choices?.[0]?.message?.content;
     if(typeof reply!=="string"||!reply.trim())return json({error:"AI provider returned no text"},502,cors);
-    return json({reply:reply.trim()},200,cors);
+    return json({reply:reply.trim(),provider:"api-key"},200,cors);
   }
 };
