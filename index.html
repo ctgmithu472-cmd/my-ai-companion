@@ -25,9 +25,16 @@
 
     .modebar{display:flex;gap:8px;margin:0 0 14px}.modebar button{flex:1;height:40px;font-size:13px;border:1px solid var(--line);background:#152238}.modebar button.active{background:#5368bd;border-color:#a8b6ff}
     .avatar-stage{display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:center;background:linear-gradient(135deg,#263b60,#342b56);border:1px solid #46557c;border-radius:20px;padding:14px;margin-bottom:14px}
-    .avatar-face{width:104px;height:126px;border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 50% 32%,#f2c9b5 0 22%,transparent 23%),linear-gradient(145deg,#26334f 0 32%,#e8bfa9 33% 72%,#26334f 73%);position:relative;overflow:hidden;border:2px solid #d6c7ef;box-shadow:0 8px 25px #0005}
-    .avatar-face:before{content:"";position:absolute;top:36px;left:25px;width:9px;height:5px;border-radius:50%;background:#302b35;box-shadow:34px 0 #302b35}
-    .avatar-face:after{content:"";position:absolute;top:58px;left:45px;width:14px;height:5px;border-bottom:2px solid #9b5360;border-radius:50%}
+    .avatar-face{width:104px;height:126px;border-radius:48% 48% 42% 42%;position:relative;overflow:hidden;border:2px solid #e6d8ff;box-shadow:0 8px 25px #0007;background:radial-gradient(ellipse at 50% 42%,#f5d2bd 0 34%,transparent 35%),linear-gradient(90deg,#171526 0 17%,transparent 18% 82%,#171526 83%),linear-gradient(180deg,#171526 0 35%,#f0c9b4 36% 78%,#34243a 79%)}
+    .avatar-face:before{content:"";position:absolute;z-index:2;top:-13px;left:9px;width:84px;height:60px;border-radius:48% 52% 34% 30%;background:linear-gradient(110deg,#171522,#34253b 55%,#171522);box-shadow:0 10px 0 -3px #211a2c}
+    .avatar-face:after{content:"";position:absolute;z-index:3;top:23px;left:13px;width:78px;height:79px;border-radius:46% 46% 48% 48%;background:radial-gradient(ellipse at 50% 80%,#e9b9a8 0 2px,transparent 3px),linear-gradient(90deg,transparent 0 4%,#f2cbb8 5% 95%,transparent 96%);clip-path:ellipse(47% 49% at 50% 50%)}
+    .avatar-face .avatar-eyes{position:absolute;z-index:4;top:47px;left:28px;width:8px;height:4px;border-radius:50%;background:#30232c;box-shadow:34px 0 #30232c}
+    .avatar-face .avatar-nose{position:absolute;z-index:4;top:54px;left:51px;width:4px;height:10px;border-right:1px solid #c18e7e;border-radius:50%}
+    .avatar-face .avatar-mouth{position:absolute;z-index:5;top:70px;left:44px;width:16px;height:5px;border-bottom:2px solid #a64f68;border-radius:50%;transition:height .12s ease,background .12s ease}
+    .avatar-face.speaking .avatar-mouth{height:10px;background:#8f4057;border:1px solid #9f5369;border-radius:45% 45% 55% 55%;animation:talk-mouth .22s infinite alternate}
+    @keyframes talk-mouth{from{transform:scaleY(.55)}to{transform:scaleY(1)}}
+    .avatar-face .avatar-eyes{animation:avatar-blink 5s infinite}
+    @keyframes avatar-blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
     .camera-preview{width:104px;height:126px;object-fit:cover;border-radius:18px;border:2px solid #d6c7ef;background:#080d18;transform:scaleX(-1)}
     .avatar-copy h2{font-size:16px;margin:0 0 5px}.avatar-copy p{font-size:12px;color:#d0d8eb;line-height:1.5;margin:0}
     .call-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.call-actions button{height:36px;font-size:12px}
@@ -87,11 +94,11 @@
     <div class="selected-look" id="aiConnectionStatus" aria-live="polite">AI backend এখনো configure করা হয়নি।</div>
   </section>
   <section class="avatar-stage">
-    <div class="avatar-face" role="img" aria-label="Korean drama inspired illustrated avatar"></div>
+    <div class="avatar-face" id="companionAvatar" role="img" aria-label="Korean drama inspired fictional woman avatar"><span class="avatar-eyes"></span><span class="avatar-nose"></span><span class="avatar-mouth"></span></div>
     <video id="cameraPreview" class="camera-preview" autoplay playsinline muted hidden aria-label="নিজের ক্যামেরা প্রিভিউ"></video>
     <div class="avatar-copy">
-      <h2>K-Drama AI Avatar</h2>
-      <p>Camera preview চাপলে অনুমতি নিয়ে শুধু তোমার নিজের ক্যামেরা এখানে দেখাবে। এটি লাইভ ভিডিও কল নয়; কোনো ভিডিও রেকর্ড বা আপলোড করা হয় না।</p>
+      <h2>Hana — K-Drama Avatar</h2>
+      <p>একটি কাল্পনিক Korean-drama-inspired চরিত্র। কথা বলার সময় মুখের অ্যানিমেশন হবে; এটি এখনো বাস্তব AI ভিডিও বা লাইভ ভিডিও কল নয়। Camera preview চাপলে শুধু তোমার নিজের ক্যামেরা দেখা যাবে।</p>
       <div class="call-actions">
         <button type="button" id="callPreview">📷 Camera preview</button>
         <button type="button" id="stopPreview">■ Camera stop</button>
@@ -153,6 +160,8 @@
     }
   });
 
+  const companionAvatar=document.getElementById("companionAvatar");
+  function setAvatarSpeaking(active){if(companionAvatar)companionAvatar.classList.toggle("speaking",!!active)}
   function add(text,who){
     const el=document.createElement('div');
     el.className='msg '+who;
@@ -177,6 +186,7 @@
         try{localStorage.setItem('my-companion-chat',chat.innerHTML)}catch(e){}
         if(voiceOn && 'speechSynthesis' in window){
           const u=new SpeechSynthesisUtterance(answer);u.lang='bn-BD';speechSynthesis.cancel();
+          u.onstart=()=>setAvatarSpeaking(true);u.onend=()=>setAvatarSpeaking(false);u.onerror=()=>setAvatarSpeaking(false);
           if(voiceChatOn && voiceRecognition){try{voiceRecognition.stop()}catch(e){}}
           u.onend=()=>{if(voiceChatOn)startVoiceRecognition()};
           speechSynthesis.speak(u);
@@ -202,6 +212,7 @@
       const u=new SpeechSynthesisUtterance(answer);
       u.lang='bn-BD';
       speechSynthesis.cancel();
+      u.onstart=()=>setAvatarSpeaking(true);u.onend=()=>setAvatarSpeaking(false);u.onerror=()=>setAvatarSpeaking(false);
       if(voiceChatOn && voiceRecognition){
         try{voiceRecognition.stop()}catch(e){}
       }
@@ -228,7 +239,7 @@
   document.getElementById('voice').addEventListener('click',e=>{
     voiceOn=!voiceOn;
     e.currentTarget.textContent='🔊 Voice reply: '+(voiceOn?'চালু':'বন্ধ');
-    if(!voiceOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+    if(!voiceOn && 'speechSynthesis' in window){speechSynthesis.cancel();setAvatarSpeaking(false)}
   });
   document.getElementById('playful').addEventListener('click',e=>{
     playfulOn=!playfulOn;
@@ -290,6 +301,7 @@
     if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop()}catch(e){}}
     voiceRecognition=null;
     if('speechSynthesis' in window)speechSynthesis.cancel();
+    setAvatarSpeaking(false);
     const button=document.getElementById('voiceChat');
     button.textContent='🎧 Voice chat: বন্ধ';
     button.setAttribute('aria-pressed','false');
