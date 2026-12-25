@@ -82,6 +82,7 @@
     <div class="custom-input">
       <input id="aiEndpoint" type="url" maxlength="240" placeholder="https://your-worker.workers.dev/chat" aria-label="AI Worker URL">
       <button type="button" class="primary" id="saveEndpoint">Save</button>
+      <button type="button" id="testEndpoint">Test</button>
     </div>
     <div class="selected-look" id="aiConnectionStatus" aria-live="polite">AI backend এখনো configure করা হয়নি।</div>
   </section>
@@ -134,7 +135,22 @@
     if(!validEndpoint(value)){connectionStatus.textContent='সঠিক HTTPS Worker URL দাও, URL-এর শেষে /chat থাকতে হবে।';return}
     aiEndpoint=value;
     try{localStorage.setItem('my-companion-ai-endpoint',aiEndpoint)}catch(e){}
-    connectionStatus.textContent='Worker URL সংরক্ষিত। Online mode চালু করে পরীক্ষা করো।';
+    connectionStatus.textContent='Worker URL সংরক্ষিত। এখন Test চাপো।';
+  });
+  document.getElementById('testEndpoint').addEventListener('click',async()=>{
+    const value=endpointInput.value.trim().replace(/\/$/,'');
+    if(!validEndpoint(value)){connectionStatus.textContent='আগে সঠিক HTTPS Worker URL সংরক্ষণ করো।';return}
+    connectionStatus.textContent='Worker পরীক্ষা হচ্ছে…';
+    try{
+      const healthUrl=new URL(value);
+      healthUrl.pathname=healthUrl.pathname.replace(/\/chat$/,'/health');
+      const response=await fetch(healthUrl.toString(),{method:'GET',signal:AbortSignal.timeout(10000)});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Worker response error');
+      connectionStatus.textContent=data.aiConfigured?'Worker সংযুক্ত। AI Secret পাওয়া গেছে; Online mode পরীক্ষা করা যাবে।':'Worker সংযুক্ত, কিন্তু AI_API_KEY Secret এখনো সেট করা হয়নি।';
+    }catch(error){
+      connectionStatus.textContent='Worker পরীক্ষা ব্যর্থ: '+(error.name==='TimeoutError'?'সময় শেষ হয়েছে।':error.message||'CORS বা URL পরীক্ষা করো।');
+    }
   });
 
   function add(text,who){
