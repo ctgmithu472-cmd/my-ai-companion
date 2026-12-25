@@ -38,10 +38,13 @@ export default {
       return json({error:"Send 1 to 12 messages"},400,cors);
     }
     const messages=[];
+    let totalCharacters=0;
     for(const item of body.messages){
       if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string"||!item.content.trim()||item.content.length>2000){
         return json({error:"Invalid message format or message too long"},400,cors);
       }
+      totalCharacters+=item.content.trim().length;
+      if(totalCharacters>12000)return json({error:"Conversation is too long; clear some history and retry"},413,cors);
       messages.push({role:item.role,content:item.content.trim()});
     }
     if(messages[messages.length-1].role!=="user")return json({error:"Last message must be from the user"},400,cors);
