@@ -10,7 +10,7 @@ A mobile-friendly, age-appropriate Bangla companion starter/PWA.
 - Cloudflare Worker proxy template in `worker/worker.js`; provider API key stays server-side as a Worker Secret.
 - Offline app-shell caching with a service worker.
 - Local browser storage for the demo chat, selected outfit, and Worker URL.
-- Korean-drama-inspired avatar placeholder and a local camera preview.
+- Korean-drama-inspired fictional avatar with blinking and speech-synchronized mouth animation, plus a local camera preview.
 - Dress Studio with preset outfit labels and a custom outfit text field.
 - PWA manifest and SVG app icon.
 
@@ -26,7 +26,7 @@ The Worker accepts only the configured browser origin, validates message size/hi
 
 ## Important limitations
 - Real AI remains inactive until a separate Worker is deployed and its provider secret is configured.
-- No generated photorealistic talking avatar or real video call.
+- The avatar is a CSS illustration with simple blinking and mouth animation; it is not a photorealistic generated person or real video call.
 - Camera preview is local to the device; it does not record or upload video.
 - Outfit selection saves a label; it does not generate or change an avatar image.
 - No account login or cloud sync.
