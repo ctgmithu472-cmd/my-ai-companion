@@ -98,10 +98,11 @@
   </div>
   <div class="tools">
     <button id="voice">🔊 Voice reply: বন্ধ</button>
+    <button id="voiceChat" aria-pressed="false">🎧 Voice chat: বন্ধ</button>
     <button id="playful">😄 মজার খুনসুটি: চালু</button>
     <button id="clear">চ্যাট পরিষ্কার</button>
   </div>
-  <p class="note">এটি এখনো demo interface। বাস্তব AI chat, নিরাপদ account login, generated talking avatar, live video call এবং Android APK এখনো তৈরি হয়নি।</p>
+  <p class="note">এটি এখনো scripted demo। Voice chat ব্রাউজারের speech recognition ও voice reply ব্যবহার করে; বাস্তব AI backend, generated talking avatar, live video call এবং Android APK এখনো যুক্ত হয়নি।</p>
 </main>
 <script>
   const chat=document.getElementById('chat');
@@ -136,16 +137,24 @@
       const u=new SpeechSynthesisUtterance(answer);
       u.lang='bn-BD';
       speechSynthesis.cancel();
+      if(voiceChatOn && voiceRecognition){
+        try{voiceRecognition.stop()}catch(e){}
+      }
+      u.onend=()=>{if(voiceChatOn)startVoiceRecognition()};
       speechSynthesis.speak(u);
     }
+  }
+  function handleMessage(value){
+    if(!value)return;
+    add(value,'user');
+    setTimeout(()=>reply(value),250);
   }
   function send(){
     const value=input.value.trim();
     if(!value)return;
-    add(value,'user');
     input.value='';
     input.style.height='44px';
-    setTimeout(()=>reply(value),250);
+    handleMessage(value);
   }
   document.getElementById('send').addEventListener('click',send);
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
@@ -161,6 +170,7 @@
     add(playfulOn?'মজার খুনসুটি চালু! 😄':'এখন থেকে শান্ত, সাধারণ ভঙ্গিতে কথা বলব।','bot');
   });
   document.getElementById('clear').addEventListener('click',()=>{
+    if(voiceChatOn)stopVoiceChat();
     chat.innerHTML='';
     add('চ্যাট পরিষ্কার হয়েছে। কী নিয়ে কথা বলতে চাও?','bot');
     try{localStorage.removeItem('my-companion-chat')}catch(e){}
@@ -174,6 +184,61 @@
     rec.onresult=e=>{input.value=e.results[0][0].transcript;input.focus()};
     rec.onerror=()=>add('মাইক্রোফোন ব্যবহার করা যায়নি। Browser permission পরীক্ষা করো।','bot');
     rec.start();
+  });
+
+  let voiceChatOn=false;
+  let voiceRecognition=null;
+  let voiceStarting=false;
+  function startVoiceRecognition(){
+    if(!voiceChatOn || voiceStarting || (voiceRecognition && speechSynthesis.speaking))return;
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR)return;
+    voiceStarting=true;
+    try{
+      voiceRecognition=new SR();
+      voiceRecognition.lang='bn-BD';
+      voiceRecognition.continuous=false;
+      voiceRecognition.interimResults=false;
+      voiceRecognition.onstart=()=>{voiceStarting=false};
+      voiceRecognition.onresult=e=>{
+        const spoken=Array.from(e.results).map(item=>item[0].transcript).join(' ').trim();
+        if(spoken)handleMessage(spoken);
+      };
+      voiceRecognition.onerror=e=>{
+        if(e.error!=='no-speech' && e.error!=='aborted')add('Voice chat-এ সমস্যা হয়েছে। মাইক্রোফোনের অনুমতি পরীক্ষা করো।','bot');
+      };
+      voiceRecognition.onend=()=>{
+        voiceStarting=false;
+        if(voiceChatOn && !(voiceOn && speechSynthesis.speaking))setTimeout(startVoiceRecognition,500);
+      };
+      voiceRecognition.start();
+    }catch(error){
+      voiceStarting=false;
+      add('Voice chat চালু করা যায়নি। Browser microphone permission পরীক্ষা করো।','bot');
+    }
+  }
+  function stopVoiceChat(){
+    voiceChatOn=false;
+    voiceStarting=false;
+    if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop()}catch(e){}}
+    voiceRecognition=null;
+    if('speechSynthesis' in window)speechSynthesis.cancel();
+    const button=document.getElementById('voiceChat');
+    button.textContent='🎧 Voice chat: বন্ধ';
+    button.setAttribute('aria-pressed','false');
+  }
+  document.getElementById('voiceChat').addEventListener('click',()=>{
+    if(voiceChatOn){stopVoiceChat();add('Voice chat বন্ধ হয়েছে।','bot');return}
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){add('এই ব্রাউজারে continuous voice chat সমর্থিত নয়। Chrome-এর voice typing ব্যবহার করতে পারো।','bot');return}
+    voiceChatOn=true;
+    voiceOn=true;
+    document.getElementById('voice').textContent='🔊 Voice reply: চালু';
+    const button=document.getElementById('voiceChat');
+    button.textContent='🎧 Voice chat: চালু — Stop';
+    button.setAttribute('aria-pressed','true');
+    add('Voice chat চালু। কথা বলো; বন্ধ করতে Stop চাপো। এটি scripted demo, real AI নয়।','bot');
+    startVoiceRecognition();
   });
 
   document.querySelectorAll('#outfits button').forEach(btn=>btn.addEventListener('click',()=>{
