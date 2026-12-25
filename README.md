@@ -14,18 +14,20 @@ A mobile-friendly, age-appropriate Bangla companion starter/PWA.
 - Dress Studio with preset outfit labels and a custom outfit text field.
 - PWA manifest and SVG app icon.
 
-## Configure real AI (requires an AI provider account and may cost money)
-1. Create a **separate** Cloudflare Worker for this My AI Companion project. Do not reuse a Worker belonging to another project.
-2. Copy `worker/worker.js` into the new Worker and deploy it.
-3. In Worker Settings, add the secret `AI_API_KEY` with your provider API key. Never put this key in `index.html`, GitHub, or the chat app.
-4. Add the Worker variable `ALLOWED_ORIGIN` with the exact published origin of this GitHub Pages site, for example `https://YOUR-USERNAME.github.io` (no trailing slash). If the site uses a repository subpath, the origin still ends at the host.
-5. Optionally set `AI_MODEL` and `AI_API_URL`. Defaults are `gpt-4o-mini` and the OpenAI-compatible Chat Completions endpoint.
-6. In the app, paste the Worker URL ending in `/chat` into Online AI সংযোগ, press Save, then Test. The test calls `/health` and reports whether the Worker and AI secret are configured. Finally switch to Online mode.
+## Configure free-tier Cloudflare Workers AI (no provider API key)
+1. Open the **separate** `my-ai-companion` Worker in Cloudflare. Do not reuse a Worker belonging to another project.
+2. Replace its code with the current `worker/worker.js` from this repository and deploy it.
+3. In the Worker settings, open **Bindings** (sometimes shown under Settings → Bindings and Resources), choose **Add binding → Workers AI**, and set the variable name to exactly `AI`. Save the binding and deploy if Cloudflare asks.
+4. Keep the Worker variable `ALLOWED_ORIGIN` set to the exact published origin `https://ctgmithu472-cmd.github.io` (no trailing slash).
+5. No `AI_API_KEY` secret is needed when the `AI` binding is active. The default model is `@cf/qwen/qwen3.8-27b`.
+6. In the app, paste the Worker URL ending in `/chat`, press Save, then Test. The health test should report that AI is configured. Switch to Online mode and send a short test message.
 
-The Worker accepts only the configured browser origin, validates message size/history, and never returns the provider secret. This starter has no persistent per-user rate limiter; configure Cloudflare rate limiting before public production use. The proxy is OpenAI-compatible, so another provider must support the same request/response format or the Worker code must be adapted.
+Cloudflare Workers AI currently documents a free allocation of 10,000 Neurons per day on Workers Free; usage above this requires a paid plan, and some models may have additional restrictions. Availability and quotas can change. See https://developers.cloudflare.com/workers-ai/platform/pricing/ and https://developers.cloudflare.com/workers-ai/configuration/bindings/.
+
+The legacy `AI_API_KEY` secret mode remains supported as an optional fallback. Never put a provider key in `index.html`, GitHub, or the chat app. The Worker checks the configured browser origin and validates message size/history. Add Cloudflare rate limiting before public production use.
 
 ## Important limitations
-- Real AI remains inactive until a separate Worker is deployed and its provider secret is configured.
+- Real AI remains inactive until the separate Worker has a working Workers AI binding or optional provider secret configured.
 - The avatar is a CSS illustration with simple blinking and mouth animation; it is not a photorealistic generated person or real video call.
 - Camera preview is local to the device; it does not record or upload video.
 - Outfit selection saves a label; it does not generate or change an avatar image.
