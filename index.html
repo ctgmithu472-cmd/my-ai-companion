@@ -188,7 +188,7 @@
           const u=new SpeechSynthesisUtterance(answer);u.lang='bn-BD';speechSynthesis.cancel();
           u.onstart=()=>setAvatarSpeaking(true);u.onend=()=>setAvatarSpeaking(false);u.onerror=()=>setAvatarSpeaking(false);
           if(voiceChatOn && voiceRecognition){try{voiceRecognition.stop()}catch(e){}}
-          u.onend=()=>{if(voiceChatOn)startVoiceRecognition()};
+          u.onend=()=>{setAvatarSpeaking(false);if(voiceChatOn)startVoiceRecognition()};
           speechSynthesis.speak(u);
         }
       }catch(error){
