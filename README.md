@@ -11,7 +11,9 @@ A mobile-friendly, age-appropriate Bangla companion starter/PWA.
 - Offline app-shell caching with a service worker.
 - Local browser storage for the demo chat, selected outfit, and Worker URL.
 - Korean-drama-inspired fictional avatar with blinking and speech-synchronized mouth animation, plus a local camera preview.
-- Dress Studio with preset outfit labels and a custom outfit text field.
+- Dress Studio with modest preset outfit labels and a custom outfit text field.
+- Three.js GLB/GLTF 3D viewer with touch orbit and zoom controls.
+- User-selected GLB model stored locally in browser IndexedDB; model is not uploaded to the server.
 - PWA manifest and SVG app icon.
 
 ## Configure free-tier Cloudflare Workers AI (no provider API key)
@@ -28,7 +30,8 @@ The legacy `AI_API_KEY` secret mode remains supported as an optional fallback. N
 
 ## Important limitations
 - Real AI remains inactive until the separate Worker has a working Workers AI binding or optional provider secret configured.
-- The avatar is a CSS illustration with simple blinking and mouth animation; it is not a photorealistic generated person or real video call.
+- The 3D viewer can display a user-selected GLB/GLTF file. The included Hana model must be selected once on each device unless a hosted asset is added to the site.
+- The uploaded GLB contains no embedded animation; 3D lip-sync/blinking is not implemented yet. The CSS fallback avatar still has simple blinking and mouth animation; it is not a real video call.
 - Camera preview is local to the device; it does not record or upload video.
 - Outfit selection saves a label; it does not generate or change an avatar image.
 - No account login or cloud sync.
