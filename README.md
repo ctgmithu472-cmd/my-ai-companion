@@ -20,7 +20,7 @@ A mobile-friendly, age-appropriate Bangla companion starter/PWA.
 3. In Worker Settings, add the secret `AI_API_KEY` with your provider API key. Never put this key in `index.html`, GitHub, or the chat app.
 4. Add the Worker variable `ALLOWED_ORIGIN` with the exact published origin of this GitHub Pages site, for example `https://YOUR-USERNAME.github.io` (no trailing slash). If the site uses a repository subpath, the origin still ends at the host.
 5. Optionally set `AI_MODEL` and `AI_API_URL`. Defaults are `gpt-4o-mini` and the OpenAI-compatible Chat Completions endpoint.
-6. In the app, switch to Online mode, paste the Worker URL ending in `/chat` into Online AI সংযোগ, and press Save.
+6. In the app, paste the Worker URL ending in `/chat` into Online AI সংযোগ, press Save, then Test. The test calls `/health` and reports whether the Worker and AI secret are configured. Finally switch to Online mode.
 
 The Worker accepts only the configured browser origin, validates message size/history, and never returns the provider secret. This starter has no persistent per-user rate limiter; configure Cloudflare rate limiting before public production use. The proxy is OpenAI-compatible, so another provider must support the same request/response format or the Worker code must be adapted.
 
