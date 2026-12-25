@@ -28,6 +28,7 @@
     .avatar-face{width:104px;height:126px;border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 50% 32%,#f2c9b5 0 22%,transparent 23%),linear-gradient(145deg,#26334f 0 32%,#e8bfa9 33% 72%,#26334f 73%);position:relative;overflow:hidden;border:2px solid #d6c7ef;box-shadow:0 8px 25px #0005}
     .avatar-face:before{content:"";position:absolute;top:36px;left:25px;width:9px;height:5px;border-radius:50%;background:#302b35;box-shadow:34px 0 #302b35}
     .avatar-face:after{content:"";position:absolute;top:58px;left:45px;width:14px;height:5px;border-bottom:2px solid #9b5360;border-radius:50%}
+    .camera-preview{width:104px;height:126px;object-fit:cover;border-radius:18px;border:2px solid #d6c7ef;background:#080d18;transform:scaleX(-1)}
     .avatar-copy h2{font-size:16px;margin:0 0 5px}.avatar-copy p{font-size:12px;color:#d0d8eb;line-height:1.5;margin:0}
     .call-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.call-actions button{height:36px;font-size:12px}
     .section-title{font-size:16px;margin:0 0 6px}
@@ -77,12 +78,13 @@
   </div>
   <section class="avatar-stage">
     <div class="avatar-face" role="img" aria-label="Korean drama inspired illustrated avatar"></div>
+    <video id="cameraPreview" class="camera-preview" autoplay playsinline muted hidden aria-label="নিজের ক্যামেরা প্রিভিউ"></video>
     <div class="avatar-copy">
       <h2>K-Drama AI Avatar</h2>
-      <p>এটি একটি placeholder avatar preview। বাস্তবসম্মত কথা বলা ভিডিও Avatar এখনো সংযুক্ত নয়।</p>
+      <p>Camera preview চাপলে অনুমতি নিয়ে শুধু তোমার নিজের ক্যামেরা এখানে দেখাবে। এটি লাইভ ভিডিও কল নয়; কোনো ভিডিও রেকর্ড বা আপলোড করা হয় না।</p>
       <div class="call-actions">
-        <button type="button" id="callPreview">▶ Call preview</button>
-        <button type="button" id="stopPreview">■ Stop</button>
+        <button type="button" id="callPreview">📷 Camera preview</button>
+        <button type="button" id="stopPreview">■ Camera stop</button>
       </div>
     </div>
   </section>
@@ -196,12 +198,40 @@
   }
   document.getElementById('offlineMode').addEventListener('click',()=>setMode('offline'));
   document.getElementById('onlineMode').addEventListener('click',()=>setMode('online'));
-  document.getElementById('callPreview').addEventListener('click',()=>{
-    add('এটি শুধু Call preview। লাইভ AI video call চালু নয়; এর জন্য real-time avatar service/backend প্রয়োজন।','bot');
-    document.querySelector('.avatar-stage').style.boxShadow='0 0 0 2px #9aaaff';
+  let cameraStream=null;
+  const cameraPreview=document.getElementById('cameraPreview');
+  const avatarPlaceholder=document.querySelector('.avatar-face');
+  document.getElementById('callPreview').addEventListener('click',async()=>{
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      add('এই ব্রাউজারে Camera Preview সমর্থিত নয়। HTTPS সাইটে Android Chrome দিয়ে চেষ্টা করো।','bot');
+      return;
+    }
+    try{
+      if(cameraStream) cameraStream.getTracks().forEach(track=>track.stop());
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+      cameraPreview.srcObject=cameraStream;
+      cameraPreview.hidden=false;
+      avatarPlaceholder.hidden=true;
+      add('Camera Preview চালু হয়েছে। এটি শুধু তোমার ডিভাইসে দেখা যাচ্ছে; কোনো ভিডিও কল বা রেকর্ডিং হচ্ছে না।','bot');
+    }catch(error){
+      const message=error && error.name==='NotAllowedError'
+        ?'ক্যামেরার অনুমতি দেওয়া হয়নি। চাইলে browser settings থেকে permission বদলাতে পারো।'
+        :'ক্যামেরা চালু করা যায়নি। অন্য অ্যাপ ক্যামেরা ব্যবহার করছে কি না পরীক্ষা করো।';
+      add(message,'bot');
+    }
   });
   document.getElementById('stopPreview').addEventListener('click',()=>{
-    document.querySelector('.avatar-stage').style.boxShadow='none';
+    if(cameraStream){
+      cameraStream.getTracks().forEach(track=>track.stop());
+      cameraStream=null;
+    }
+    cameraPreview.srcObject=null;
+    cameraPreview.hidden=true;
+    avatarPlaceholder.hidden=false;
+    add('Camera Preview বন্ধ হয়েছে।','bot');
+  });
+  window.addEventListener('pagehide',()=>{
+    if(cameraStream) cameraStream.getTracks().forEach(track=>track.stop());
   });
   try{
     const savedChat=localStorage.getItem('my-companion-chat');
