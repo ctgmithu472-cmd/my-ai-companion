@@ -102,7 +102,7 @@
   </section>
   <div class="composer">
     <button id="mic" title="কথা বলে লিখুন" aria-label="কথা বলে লিখুন">🎙</button>
-    <textarea id="input" rows="1" placeholder="এখানে লিখো..." aria-label="মেসেজ লিখুন"></textarea>
+    <textarea id="input" rows="1" maxlength="2000" placeholder="এখানে লিখো..." aria-label="মেসেজ লিখুন"></textarea>
     <button class="primary" id="send" title="পাঠান" aria-label="পাঠান">➤</button>
   </div>
   <div class="tools">
@@ -195,6 +195,7 @@
   }
   function handleMessage(value){
     if(!value)return;
+    if(value.length>2000){add('একটি মেসেজ সর্বোচ্চ ২০০০ অক্ষরের হতে পারবে।','bot');return;}
     add(value,'user');
     setTimeout(()=>reply(value),250);
   }
@@ -220,6 +221,7 @@
   });
   document.getElementById('clear').addEventListener('click',()=>{
     if(voiceChatOn)stopVoiceChat();
+    conversationHistory=[];
     chat.innerHTML='';
     add('চ্যাট পরিষ্কার হয়েছে। কী নিয়ে কথা বলতে চাও?','bot');
     try{localStorage.removeItem('my-companion-chat')}catch(e){}
