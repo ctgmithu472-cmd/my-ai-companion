@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#101827">
   <meta name="description" content="My AI Companion — a friendly Bangla chat companion.">
   <link rel="manifest" href="manifest.json">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <title>My AI Companion</title>
   <style>
     :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#263650;--text:#eef4ff;--muted:#9aabc5;--accent:#8b9cff;--accent2:#b7a0ff}
@@ -39,6 +40,14 @@
     .avatar-copy h2{font-size:16px;margin:0 0 5px}.avatar-copy p{font-size:12px;color:#d0d8eb;line-height:1.5;margin:0}
     .call-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.call-actions button{height:36px;font-size:12px}
     .section-title{font-size:16px;margin:0 0 6px}
+    .model-panel{background:#121d30;border:1px solid var(--line);border-radius:20px;padding:14px;margin:0 0 14px}
+    #hana3dViewer{height:360px;min-height:260px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#3b3158,#111827 70%);position:relative;touch-action:pan-y}
+    #hana3dViewer canvas{display:block;width:100%;height:100%}
+    .model-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .model-controls button{height:38px;font-size:12px}
+    #modelFile{display:none}
+    .model-status{font-size:12px;color:#c9d5ee;line-height:1.5;margin-top:8px}
+    .model-hint{font-size:11px;color:#9aabc5;line-height:1.5;margin:8px 2px 0}
     .customizer{background:#121d30;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}.customizer h2{font-size:17px;margin:0 0 6px}.muted{color:var(--muted);font-size:12px;line-height:1.5}.outfit-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.outfit-row button{height:auto;min-height:38px;padding:8px 12px;font-size:13px;border:1px solid #344766;background:#1a2941}.outfit-row button.selected{background:#596fc9;border-color:#9aaaff}.custom-input{display:flex;gap:8px;margin-top:8px}.custom-input input{min-width:0;flex:1;background:#0b1526;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit}.selected-look{font-size:13px;color:#d6dcff;margin-top:8px}
     .chat{max-height:calc(100vh - 660px)}
     @media(min-width:600px){.app{padding-top:28px}.intro{padding:24px}.chat{max-height:calc(100vh - 520px)}}
@@ -66,11 +75,10 @@
       <button type="button" data-look="Kurti">কুর্তি</button>
       <button type="button" data-look="Jeans and top">Jeans &amp; top</button>
       <button type="button" data-look="Winter outfit">Winter outfit</button>
-      <button type="button" data-look="Modest beachwear">Modest beachwear</button>
-      <button type="button" data-look="One-piece swimwear">One-piece swimwear</button>
-      <button type="button" data-look="Bikini swimwear">Bikini swimwear</button>
-      <button type="button" data-look="Modest swimming outfit">Modest swimming outfit</button>
-      <button type="button" data-look="Rash guard and swim shorts">Rash guard &amp; swim shorts</button>
+      <button type="button" data-look="Modest summer outfit">Modest summer</button>
+      <button type="button" data-look="Traditional Korean hanbok">Korean hanbok</button>
+      <button type="button" data-look="Cardigan and skirt outfit">Cardigan look</button>
+      <button type="button" data-look="Modest sportswear">Sportswear</button>
     </div>
     <div class="custom-input">
       <input id="customLook" type="text" maxlength="60" placeholder="অন্য পোশাকের নাম লিখো..." aria-label="পোশাকের নাম">
@@ -93,12 +101,24 @@
     </div>
     <div class="selected-look" id="aiConnectionStatus" aria-live="polite">AI backend এখনো configure করা হয়নি।</div>
   </section>
+  <section class="model-panel" aria-label="Hana 3D avatar">
+    <h2 class="section-title">🌸 Hana — 3D Model Viewer</h2>
+    <div id="hana3dViewer" role="img" aria-label="Hana 3D model viewer"></div>
+    <div class="model-controls">
+      <button type="button" class="primary" id="chooseModel">📂 3D Model Load</button>
+      <input id="modelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
+      <button type="button" id="resetModel">↻ Reset view</button>
+      <button type="button" id="removeModel">Remove model</button>
+    </div>
+    <div class="model-status" id="modelStatus" aria-live="polite">Hana-র GLB ফাইল নির্বাচন করলে 3D মডেল এখানে দেখা যাবে।</div>
+    <p class="model-hint">মোবাইলে এক আঙুলে ঘোরাও, দুই আঙুলে zoom করো। মডেলটি এই ডিভাইসের IndexedDB-তে সংরক্ষিত হবে। এই GLB-তে built-in animation নেই; তাই lip-sync এখনো আলাদা কাজ।</p>
+  </section>
   <section class="avatar-stage">
     <div class="avatar-face" id="companionAvatar" role="img" aria-label="Korean drama inspired fictional woman avatar"><span class="avatar-eyes"></span><span class="avatar-nose"></span><span class="avatar-mouth"></span></div>
     <video id="cameraPreview" class="camera-preview" autoplay playsinline muted hidden aria-label="নিজের ক্যামেরা প্রিভিউ"></video>
     <div class="avatar-copy">
-      <h2>Hana — K-Drama Avatar</h2>
-      <p>একটি কাল্পনিক Korean-drama-inspired চরিত্র। কথা বলার সময় মুখের অ্যানিমেশন হবে; এটি এখনো বাস্তব AI ভিডিও বা লাইভ ভিডিও কল নয়। Camera preview চাপলে শুধু তোমার নিজের ক্যামেরা দেখা যাবে।</p>
+      <h2>Hana — Voice &amp; Camera</h2>
+      <p>এটি তোমার নিজের ক্যামেরার local preview। বাস্তব AI video call নয়।</p>
       <div class="call-actions">
         <button type="button" id="callPreview">📷 Camera preview</button>
         <button type="button" id="stopPreview">■ Camera stop</button>
@@ -384,6 +404,25 @@
     if(savedOutfit)selectedLook.textContent='নির্বাচিত পোশাক: '+savedOutfit;
   }catch(e){}
   if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const host=document.getElementById('hana3dViewer'),status=document.getElementById('modelStatus'),fileInput=document.getElementById('modelFile');
+let scene,camera,renderer,controls,currentModel=null,modelUrl=null;
+function setStatus(t){status.textContent=t}
+function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(35,host.clientWidth/host.clientHeight,.01,1000);camera.position.set(0,1.2,4);renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=1;controls.maxDistance=9;scene.add(new THREE.HemisphereLight(0xffffff,0x77708c,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0xb8c7ff,1.2);fill.position.set(-4,2,-3);scene.add(fill);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(host);function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate()}
+function clearModel(){if(!currentModel)return;scene.remove(currentModel);currentModel.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose()});currentModel=null}
+function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);scene.add(currentModel);controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();setStatus('Hana-র 3D Model লোড হয়েছে। আঙুল দিয়ে ঘুরিয়ে দেখো।')},undefined,()=>setStatus('Model load হয়নি। GLB ফাইলটি আবার নির্বাচন করো।'))}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hana-avatar-models',1);req.onupgradeneeded=()=>req.result.createObjectStore('models');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function saveModel(file){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(file,'hana-glb');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();setStatus('মডেল লোড হয়েছে এবং এই ডিভাইসে সংরক্ষিত হয়েছে।')}catch(e){setStatus('মডেল লোড হয়েছে, তবে browser-এ save হয়নি।')}}
+async function restoreModel(){try{const db=await openDB();const file=await new Promise((resolve,reject)=>{const tx=db.transaction('models','readonly'),req=tx.objectStore('models').get('hana-glb');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(file){modelUrl=URL.createObjectURL(file);showModel(modelUrl)}}catch(e){setStatus('Hana-র GLB ফাইলটি Load করো।')}}
+document.getElementById('chooseModel').addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',async()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!/\\.(glb|gltf)$/i.test(file.name)){setStatus('শুধু .glb অথবা .gltf ফাইল নির্বাচন করো।');return}if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=URL.createObjectURL(file);showModel(modelUrl);await saveModel(file)});
+document.getElementById('resetModel').addEventListener('click',()=>{camera.position.set(0,.15,4);controls.target.set(0,0,0);controls.update()});
+document.getElementById('removeModel').addEventListener('click',async()=>{clearModel();if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=null;try{const db=await openDB();await new Promise(resolve=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').delete('hana-glb');tx.oncomplete=resolve});db.close()}catch(e){}setStatus('মডেল সরানো হয়েছে।')});
+try{init();restoreModel()}catch(e){console.error(e);setStatus('এই browser-এ WebGL viewer চালু হয়নি। Chrome দিয়ে চেষ্টা করো।')}
 </script>
 </body>
 </html>
