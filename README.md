@@ -14,7 +14,7 @@ A mobile-friendly, age-appropriate Bangla companion starter/PWA.
 ## Not implemented yet
 - No real AI backend or online model connection.
 - No generated photorealistic talking avatar.
-- The call preview is not a live video call and does not access the camera.
+- User-controlled local camera preview is available after browser permission; it is not a live video call and does not record or upload video.
 - Outfit selection currently saves a label; it does not generate or change an avatar image.
 - No account login or cloud sync.
 - No Android APK has been built from this repository yet.
