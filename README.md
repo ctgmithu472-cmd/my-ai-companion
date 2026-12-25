@@ -5,6 +5,7 @@ A mobile-friendly, age-appropriate Bangla companion starter/PWA.
 ## Implemented in the current demo
 - Responsive Bangla chat interface with simple scripted replies (not a real AI model).
 - Browser speech recognition and text-to-speech where the browser supports them.
+- Optional hands-free browser voice chat mode using speech recognition and spoken scripted replies (not a real AI conversation).
 - Offline app-shell caching with a service worker.
 - Local browser storage for the demo chat and selected outfit.
 - Korean-drama-inspired avatar placeholder and a call-preview panel.
