@@ -76,6 +76,15 @@
     <button id="offlineMode" class="active" type="button">● Offline</button>
     <button id="onlineMode" type="button">Online (AI setup বাকি)</button>
   </div>
+  <section class="customizer" aria-label="Online AI সংযোগ">
+    <h2>🌐 Online AI সংযোগ</h2>
+    <p class="muted">নিজের Cloudflare Worker-এর HTTPS URL এখানে দাও। API key কখনো এই অ্যাপে লিখবে না; সেটি Worker Secret হিসেবে থাকবে।</p>
+    <div class="custom-input">
+      <input id="aiEndpoint" type="url" maxlength="240" placeholder="https://your-worker.workers.dev/chat" aria-label="AI Worker URL">
+      <button type="button" class="primary" id="saveEndpoint">Save</button>
+    </div>
+    <div class="selected-look" id="aiConnectionStatus" aria-live="polite">AI backend এখনো configure করা হয়নি।</div>
+  </section>
   <section class="avatar-stage">
     <div class="avatar-face" role="img" aria-label="Korean drama inspired illustrated avatar"></div>
     <video id="cameraPreview" class="camera-preview" autoplay playsinline muted hidden aria-label="নিজের ক্যামেরা প্রিভিউ"></video>
@@ -111,6 +120,22 @@
   let voiceOn=false;
   let playfulOn=true;
   let mode='offline';
+  let conversationHistory=[];
+  let aiEndpoint='';
+  try{aiEndpoint=localStorage.getItem('my-companion-ai-endpoint')||''}catch(e){}
+  const endpointInput=document.getElementById('aiEndpoint');
+  const connectionStatus=document.getElementById('aiConnectionStatus');
+  endpointInput.value=aiEndpoint;
+  function validEndpoint(value){
+    try{const url=new URL(value);return url.protocol==='https:' && url.pathname.endsWith('/chat')}catch(e){return false}
+  }
+  document.getElementById('saveEndpoint').addEventListener('click',()=>{
+    const value=endpointInput.value.trim().replace(/\/$/,'');
+    if(!validEndpoint(value)){connectionStatus.textContent='সঠিক HTTPS Worker URL দাও, URL-এর শেষে /chat থাকতে হবে।';return}
+    aiEndpoint=value;
+    try{localStorage.setItem('my-companion-ai-endpoint',aiEndpoint)}catch(e){}
+    connectionStatus.textContent='Worker URL সংরক্ষিত। Online mode চালু করে পরীক্ষা করো।';
+  });
 
   function add(text,who){
     const el=document.createElement('div');
@@ -120,7 +145,31 @@
     chat.scrollTop=chat.scrollHeight;
     return el;
   }
-  function reply(text){
+  async function reply(text){
+    if(mode==='online'){
+      if(!aiEndpoint){add('Online AI ব্যবহার করতে আগে Cloudflare Worker URL সংরক্ষণ করো।','bot');return}
+      const pending=add('উত্তর তৈরি হচ্ছে…','bot');
+      try{
+        const response=await fetch(aiEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[...conversationHistory,{role:'user',content:text}].slice(-12) }),signal:AbortSignal.timeout(25000)});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||'সার্ভার থেকে উত্তর পাওয়া যায়নি');
+        const answer=String(data.reply||'').trim();
+        if(!answer)throw new Error('AI থেকে খালি উত্তর এসেছে');
+        pending.textContent=answer;
+        conversationHistory.push({role:'user',content:text},{role:'assistant',content:answer});
+        conversationHistory=conversationHistory.slice(-12);
+        try{localStorage.setItem('my-companion-chat',chat.innerHTML)}catch(e){}
+        if(voiceOn && 'speechSynthesis' in window){
+          const u=new SpeechSynthesisUtterance(answer);u.lang='bn-BD';speechSynthesis.cancel();
+          if(voiceChatOn && voiceRecognition){try{voiceRecognition.stop()}catch(e){}}
+          u.onend=()=>{if(voiceChatOn)startVoiceRecognition()};
+          speechSynthesis.speak(u);
+        }
+      }catch(error){
+        pending.textContent='Online AI সংযোগে সমস্যা: '+(error.name==='TimeoutError'?'সময় শেষ হয়েছে।':error.message||'আবার চেষ্টা করো।');
+      }
+      return;
+    }
     const t=text.toLowerCase();
     let answer='বুঝেছি! 😄 আরেকটু খুলে বলো, দেখি কীভাবে সাহায্য করতে পারি।';
     if(/হ্যালো|হাই|hello|hi/.test(t)) answer=playfulOn?'এই যে! হাজির 😄 আজ কী মজার খবর?':'হ্যালো! আজ কী নিয়ে কথা বলতে চাও?';
@@ -259,7 +308,7 @@
     mode=next;
     document.getElementById('offlineMode').classList.toggle('active',next==='offline');
     document.getElementById('onlineMode').classList.toggle('active',next==='online');
-    add(next==='online'?'Online AI এখনো সার্ভারের সঙ্গে যুক্ত হয়নি। API/backend সেটআপ না হওয়া পর্যন্ত Offline demo ব্যবহার করা যাবে।':'Offline demo mode চালু হয়েছে।','bot');
+    add(next==='online'?(aiEndpoint?'Online AI mode চালু। মেসেজ পাঠালে configured Worker ব্যবহার হবে।':'Online AI-এর Worker URL এখনো সংরক্ষিত হয়নি। আগে URL সেট করো।'):'Offline demo mode চালু হয়েছে।','bot');
   }
   document.getElementById('offlineMode').addEventListener('click',()=>setMode('offline'));
   document.getElementById('onlineMode').addEventListener('click',()=>setMode('online'));
