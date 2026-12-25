@@ -44,8 +44,8 @@
     #hana3dViewer{height:360px;min-height:260px;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#3b3158,#111827 70%);position:relative;touch-action:pan-y}
     #hana3dViewer canvas{display:block;width:100%;height:100%}
     .model-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-    .model-controls button{height:38px;font-size:12px}
-    #modelFile{display:none}
+    .model-controls button,.model-file-label{height:44px;min-height:44px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:14px;cursor:pointer}
+    #modelFile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0)}
     .model-status{font-size:12px;color:#c9d5ee;line-height:1.5;margin-top:8px}
     .model-hint{font-size:11px;color:#9aabc5;line-height:1.5;margin:8px 2px 0}
     .customizer{background:#121d30;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}.customizer h2{font-size:17px;margin:0 0 6px}.muted{color:var(--muted);font-size:12px;line-height:1.5}.outfit-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.outfit-row button{height:auto;min-height:38px;padding:8px 12px;font-size:13px;border:1px solid #344766;background:#1a2941}.outfit-row button.selected{background:#596fc9;border-color:#9aaaff}.custom-input{display:flex;gap:8px;margin-top:8px}.custom-input input{min-width:0;flex:1;background:#0b1526;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit}.selected-look{font-size:13px;color:#d6dcff;margin-top:8px}
@@ -105,7 +105,7 @@
     <h2 class="section-title">🌸 Hana — 3D Model Viewer</h2>
     <div id="hana3dViewer" role="img" aria-label="Hana 3D model viewer"></div>
     <div class="model-controls">
-      <button type="button" class="primary" id="chooseModel">📂 3D Model Load</button>
+      <label class="primary model-file-label" for="modelFile">📂 3D Model Load</label>
       <input id="modelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
       <button type="button" id="resetModel">↻ Reset view</button>
       <button type="button" id="removeModel">Remove model</button>
@@ -418,7 +418,6 @@ function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLo
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hana-avatar-models',1);req.onupgradeneeded=()=>req.result.createObjectStore('models');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveModel(file){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(file,'hana-glb');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();setStatus('মডেল লোড হয়েছে এবং এই ডিভাইসে সংরক্ষিত হয়েছে।')}catch(e){setStatus('মডেল লোড হয়েছে, তবে browser-এ save হয়নি।')}}
 async function restoreModel(){try{const db=await openDB();const file=await new Promise((resolve,reject)=>{const tx=db.transaction('models','readonly'),req=tx.objectStore('models').get('hana-glb');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(file){modelUrl=URL.createObjectURL(file);showModel(modelUrl)}}catch(e){setStatus('Hana-র GLB ফাইলটি Load করো।')}}
-document.getElementById('chooseModel').addEventListener('click',()=>fileInput.click());
 fileInput.addEventListener('change',async()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!/\\.(glb|gltf)$/i.test(file.name)){setStatus('শুধু .glb অথবা .gltf ফাইল নির্বাচন করো।');return}if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=URL.createObjectURL(file);showModel(modelUrl);await saveModel(file)});
 document.getElementById('resetModel').addEventListener('click',()=>{camera.position.set(0,.15,4);controls.target.set(0,0,0);controls.update()});
 document.getElementById('removeModel').addEventListener('click',async()=>{clearModel();if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=null;try{const db=await openDB();await new Promise(resolve=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').delete('hana-glb');tx.oncomplete=resolve});db.close()}catch(e){}setStatus('মডেল সরানো হয়েছে।')});
