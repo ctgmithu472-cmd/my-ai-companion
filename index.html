@@ -14,14 +14,15 @@
     header{display:flex;align-items:center;gap:12px;padding:8px 4px 18px}.avatar{width:48px;height:48px;border-radius:17px;background:linear-gradient(145deg,#9eafff,#d4a7ff);display:grid;place-items:center;color:#17203a;font-size:25px;box-shadow:0 8px 30px #8b9cff35}
     h1{font-size:19px;margin:0}header p{margin:3px 0 0;color:var(--muted);font-size:13px}.status{margin-left:auto;color:#9ee6c1;font-size:12px;white-space:nowrap}
     .intro{background:linear-gradient(135deg,#1b2942,#19243a);border:1px solid var(--line);border-radius:22px;padding:20px;margin:0 0 16px}.intro h2{font-size:20px;margin:0 0 7px}.intro p{color:#c2cee1;line-height:1.6;margin:0;font-size:14px}
-    .chat{flex:1;min-height:280px;max-height:calc(100vh - 360px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 1px 16px}
+    .customizer{background:#121d30;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:16px}.customizer h2{font-size:17px;margin:0 0 6px}.muted{color:var(--muted);font-size:12px;line-height:1.5}.outfit-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.outfit-row button{height:auto;min-height:38px;padding:8px 12px;font-size:13px;border:1px solid #344766;background:#1a2941}.outfit-row button.selected{background:#596fc9;border-color:#9aaaff}.custom-input{display:flex;gap:8px;margin-top:8px}.custom-input input{min-width:0;flex:1;background:#0b1526;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit}.selected-look{font-size:13px;color:#d6dcff;margin-top:8px}
+    .chat{flex:1;min-height:280px;max-height:calc(100vh - 500px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 1px 16px}
     .msg{max-width:86%;padding:12px 15px;border-radius:18px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.bot{align-self:flex-start;background:#1a2941;border:1px solid #2a3c59;border-bottom-left-radius:6px}.user{align-self:flex-end;background:linear-gradient(135deg,#667ce4,#8e79d9);color:white;border-bottom-right-radius:6px}
     .composer{position:sticky;bottom:0;background:#0d1727;border:1px solid var(--line);border-radius:20px;padding:10px;display:flex;gap:8px;align-items:flex-end;box-shadow:0 -8px 35px #0004}
     textarea{flex:1;resize:none;min-height:44px;max-height:120px;background:transparent;color:var(--text);border:0;outline:0;padding:11px 8px;font:inherit}
     button{border:0;border-radius:14px;min-width:44px;height:44px;padding:0 13px;background:#283956;color:white;font-size:17px;cursor:pointer}button.primary{background:linear-gradient(135deg,#7589f5,#a084e7);font-weight:700}button:disabled{opacity:.45}
     .tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 2px 0}.tools button{height:36px;font-size:12px;border:1px solid var(--line);background:#152238;color:#cbd7ed}
     .note{font-size:11px;color:#8293ad;text-align:center;line-height:1.5;margin:12px 8px 0}
-    @media(min-width:600px){.app{padding-top:28px}.intro{padding:24px}.chat{max-height:calc(100vh - 370px)}}
+    @media(min-width:600px){.app{padding-top:28px}.intro{padding:24px}.chat{max-height:calc(100vh - 520px)}}
   </style>
 </head>
 <body>
@@ -35,6 +36,26 @@
     <h2>হ্যালো! 👋</h2>
     <p>আমি তোমার friendly chat companion-এর প্রাথমিক সংস্করণ। এখানে লিখে কথা বলতে পারো। মাইক্রোফোন ও voice reply-ও চেষ্টা করতে পারো।</p>
   </section>
+  <section class="customizer" aria-label="Avatar পোশাক কাস্টমাইজেশন">
+    <h2>✨ Korean Drama Avatar — Dress Studio</h2>
+    <p class="muted">পছন্দের পোশাক নির্বাচন করো। এটি আপাতত পোশাক বাছাইয়ের ডেমো; এখনো Avatar-এর ছবি বা লাইভ ভিডিও বদলায় না।</p>
+    <div class="outfit-row" id="outfits">
+      <button type="button" data-look="Korean casual outfit">Korean casual</button>
+      <button type="button" data-look="Party dress">Party dress</button>
+      <button type="button" data-look="Evening gown">Evening gown</button>
+      <button type="button" data-look="Saree">শাড়ি</button>
+      <button type="button" data-look="Kurti">কুর্তি</button>
+      <button type="button" data-look="Jeans and top">Jeans &amp; top</button>
+      <button type="button" data-look="Winter outfit">Winter outfit</button>
+      <button type="button" data-look="Modest beachwear">Modest beachwear</button>
+      <button type="button" data-look="One-piece swimwear">One-piece swimwear</button>
+    </div>
+    <div class="custom-input">
+      <input id="customLook" type="text" maxlength="60" placeholder="অন্য পোশাকের নাম লিখো..." aria-label="পোশাকের নাম">
+      <button type="button" class="primary" id="applyLook">Apply</button>
+    </div>
+    <div class="selected-look" id="selectedLook" aria-live="polite">নির্বাচিত পোশাক: এখনো নির্বাচন করা হয়নি</div>
+  </section>
   <section class="chat" id="chat" aria-live="polite">
     <div class="msg bot">কেমন আছো? আজ কী নিয়ে কথা বলতে চাও?</div>
   </section>
@@ -47,7 +68,7 @@
     <button id="voice">🔊 Voice reply: বন্ধ</button>
     <button id="clear">চ্যাট পরিষ্কার</button>
   </div>
-  <p class="note">এটি প্রাথমিক demo interface। এখনো কোনো AI সার্ভারের সঙ্গে যুক্ত নয়; বাস্তব AI chat, নিরাপদ account login এবং Android APK পরের ধাপে যোগ করতে হবে।</p>
+  <p class="note">এটি এখনো demo interface। বাস্তব AI chat, নিরাপদ account login, generated talking avatar, live video call এবং Android APK এখনো তৈরি হয়নি।</p>
 </main>
 <script>
   const chat=document.getElementById('chat'), input=document.getElementById('input');
@@ -72,6 +93,17 @@
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){add('এই ব্রাউজারে voice typing সমর্থিত নয়। কিবোর্ডের মাইক্রোফোন ব্যবহার করে দেখতে পারো।','bot');return}
     const rec=new SR();rec.lang='bn-BD';rec.interimResults=false;rec.onresult=e=>{input.value=e.results[0][0].transcript;input.focus()};rec.onerror=()=>add('মাইক্রোফোন ব্যবহার করা যায়নি। Browser permission পরীক্ষা করো।','bot');rec.start();
+  });
+  const selectedLook=document.getElementById('selectedLook');
+  document.querySelectorAll('#outfits button').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('#outfits button').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');selectedLook.textContent='নির্বাচিত পোশাক: '+btn.dataset.look;
+  }));
+  document.getElementById('applyLook').addEventListener('click',()=>{
+    const value=document.getElementById('customLook').value.trim();
+    if(!value){selectedLook.textContent='আগে পোশাকের নাম লিখো।';return}
+    document.querySelectorAll('#outfits button').forEach(b=>b.classList.remove('selected'));
+    selectedLook.textContent='তোমার লেখা পোশাক: '+value+' (ডেমো নির্বাচন)';
   });
   if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
