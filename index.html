@@ -31,7 +31,14 @@
     .avatar-face:after{content:"";position:absolute;z-index:3;top:23px;left:13px;width:78px;height:79px;border-radius:46% 46% 48% 48%;background:radial-gradient(ellipse at 50% 80%,#e9b9a8 0 2px,transparent 3px),linear-gradient(90deg,transparent 0 4%,#f2cbb8 5% 95%,transparent 96%);clip-path:ellipse(47% 49% at 50% 50%)}
     .avatar-face .avatar-eyes{position:absolute;z-index:4;top:47px;left:28px;width:8px;height:4px;border-radius:50%;background:#30232c;box-shadow:34px 0 #30232c}
     .avatar-face .avatar-nose{position:absolute;z-index:4;top:54px;left:51px;width:4px;height:10px;border-right:1px solid #c18e7e;border-radius:50%}
-    .avatar-face .avatar-mouth{position:absolute;z-index:5;top:70px;left:44px;width:16px;height:5px;border-bottom:2px solid #a64f68;border-radius:50%;transition:height .12s ease,background .12s ease}
+    .avatar-face .avatar-mouth{position:absolute;z-index:5;top:70px;left:44px;width:16px;height:5px;border-bottom:2px solid #a64f68;border-radius:50%;transition:all .18s ease}
+    .avatar-face.expression-happy .avatar-mouth{left:40px;width:24px;height:10px;border:2px solid #a64f68;border-top:0;border-radius:0 0 18px 18px}
+    .avatar-face.expression-surprised .avatar-mouth{left:47px;width:10px;height:13px;border:2px solid #a64f68;border-radius:50%;background:#8f4057}
+    .avatar-face.expression-curious .avatar-mouth{left:44px;width:17px;height:5px;border-bottom:2px solid #a64f68;transform:rotate(-8deg)}
+    .avatar-face.expression-calm .avatar-mouth{left:43px;width:18px;height:2px;border-bottom:2px solid #a64f68;border-radius:0}
+    .avatar-face.expression-happy .avatar-eyes{transform:scaleY(.75)}
+    .avatar-face.expression-surprised .avatar-eyes{transform:scaleY(1.45)}
+    .avatar-face.expression-curious .avatar-eyes{transform:translateY(-2px) scaleY(1.15)}
     .avatar-face.speaking .avatar-mouth{height:10px;background:#8f4057;border:1px solid #9f5369;border-radius:45% 45% 55% 55%;animation:talk-mouth .22s infinite alternate}
     @keyframes talk-mouth{from{transform:scaleY(.55)}to{transform:scaleY(1)}}
     .avatar-face .avatar-eyes{animation:avatar-blink 5s infinite}
@@ -119,6 +126,7 @@
     <div class="avatar-copy">
       <h2>Hana — Voice &amp; Camera</h2>
       <p>এটি তোমার নিজের ক্যামেরার local preview। বাস্তব AI video call নয়।</p>
+      <p class="muted" id="hanaExpressionLabel" aria-live="polite">Expression: স্বাভাবিক</p>
       <div class="call-actions">
         <button type="button" id="callPreview">📷 Camera preview</button>
         <button type="button" id="stopPreview">■ Camera stop</button>
@@ -193,6 +201,13 @@
 
   const companionAvatar=document.getElementById("companionAvatar");
   function setAvatarSpeaking(active){if(companionAvatar)companionAvatar.classList.toggle("speaking",!!active)}
+  function setAvatarExpression(expression,label){
+    if(!companionAvatar)return;
+    companionAvatar.classList.remove("expression-happy","expression-surprised","expression-curious","expression-calm");
+    if(expression)companionAvatar.classList.add("expression-"+expression);
+    const labelNode=document.getElementById("hanaExpressionLabel");
+    if(labelNode)labelNode.textContent="Expression: "+(label||"স্বাভাবিক");
+  }
   let selectedHanaVoice=null;
   const hanaVoiceSelect=document.getElementById("hanaVoiceSelect");
   const hanaVoiceStatus=document.getElementById("hanaVoiceStatus");
@@ -256,6 +271,7 @@
   window.addEventListener("hana-touch",event=>{
     const detail=event.detail||{},status=document.getElementById("hanaTouchStatus");
     if(status)status.textContent="🌸 "+detail.message;
+    setAvatarExpression(detail.expression||"calm",detail.expressionLabel||"শান্ত");
     const answer=detail.reply||"টাচটি বুঝেছি।";
     add(answer,"bot");
     if(voiceOn && "speechSynthesis" in window){
@@ -506,12 +522,12 @@ function describeTouchedPart(point){
   const bounds=new THREE.Box3().setFromObject(currentModel),size=bounds.getSize(new THREE.Vector3());
   const y=size.y?(point.y-bounds.min.y)/size.y:0.5;
   const x=size.x?(point.x-(bounds.min.x+bounds.max.x)/2)/size.x:0;
-  if(y>0.78)return {part:"মাথা",reply:"তুমি Hana-র মাথার জায়গায় ট্যাপ করেছ। এটি ভার্চুয়াল টাচ—Hana জায়গাটি চিনেছে।"};
-  if(y>0.58 && Math.abs(x)>0.22)return {part:"হাত/বাহু",reply:"তুমি Hana-র হাত বা বাহুর জায়গায় ট্যাপ করেছ। Hana তোমার টাচের জায়গাটি চিনেছে।"};
-  if(y>0.58)return {part:"কাঁধ",reply:"তুমি Hana-র কাঁধের জায়গায় ট্যাপ করেছ। Hana জায়গাটি চিনেছে।"};
-  if(y>0.36)return {part:"শরীরের মাঝের অংশ",reply:"তুমি Hana-র শরীরের মাঝের অংশে ট্যাপ করেছ। এটি শুধু ভার্চুয়াল প্রতিক্রিয়া।"};
-  if(y>0.12)return {part:"পা",reply:"তুমি Hana-র পায়ের জায়গায় ট্যাপ করেছ। Hana টাচের জায়গাটি চিনেছে।"};
-  return {part:"পায়ের পাতা",reply:"তুমি Hana-র পায়ের পাতার জায়গায় ট্যাপ করেছ। Hana জায়গাটি চিনেছে।"};
+  if(y>0.78)return {part:"মাথা",expression:"happy",expressionLabel:"খুশি",reply:"তুমি Hana-র মাথার জায়গায় ট্যাপ করেছ। Hana খুশির expression দেখাচ্ছে—এটি ভার্চুয়াল প্রতিক্রিয়া।"};
+  if(y>0.58 && Math.abs(x)>0.22)return {part:"হাত/বাহু",expression:"happy",expressionLabel:"হাসিখুশি",reply:"তুমি Hana-র হাত বা বাহুর জায়গায় ট্যাপ করেছ। Hana হাসিখুশি expression দেখাচ্ছে।"};
+  if(y>0.58)return {part:"কাঁধ",expression:"curious",expressionLabel:"কৌতূহলী",reply:"তুমি Hana-র কাঁধের জায়গায় ট্যাপ করেছ। Hana কৌতূহলী expression দেখাচ্ছে।"};
+  if(y>0.36)return {part:"শরীরের মাঝের অংশ",expression:"surprised",expressionLabel:"অবাক",reply:"তুমি Hana-র শরীরের মাঝের অংশে ট্যাপ করেছ। Hana অবাক expression দেখাচ্ছে।"};
+  if(y>0.12)return {part:"পা",expression:"calm",expressionLabel:"শান্ত",reply:"তুমি Hana-র পায়ের জায়গায় ট্যাপ করেছ। Hana শান্ত expression দেখাচ্ছে।"};
+  return {part:"পায়ের পাতা",expression:"calm",expressionLabel:"স্বাভাবিক",reply:"তুমি Hana-র পায়ের পাতার জায়গায় ট্যাপ করেছ। Hana স্বাভাবিক expression দেখাচ্ছে।"};
 }
 function handleModelTap(event){
   if(!currentModel||!renderer)return;
@@ -523,7 +539,7 @@ function handleModelTap(event){
   if(!hits.length)return;
   const result=describeTouchedPart(hits[0].point);
   if(result.part==="মাথা"){nodBaseX=currentModel.rotation.x;nodStart=performance.now();}
-  window.dispatchEvent(new CustomEvent("hana-touch",{detail:{message:"তুমি Hana-র "+result.part+"-এ ট্যাপ করেছ।",reply:result.reply}}));
+  window.dispatchEvent(new CustomEvent("hana-touch",{detail:{message:"তুমি Hana-র "+result.part+"-এ ট্যাপ করেছ।",reply:result.reply,expression:result.expression,expressionLabel:result.expressionLabel}}));
 }
 function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);scene.add(currentModel);controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();setStatus('Hana-র 3D Model লোড হয়েছে। আঙুল দিয়ে ঘুরিয়ে দেখো।');const touchStatus=document.getElementById("hanaTouchStatus");if(touchStatus)touchStatus.textContent="🌸 Hana প্রস্তুত! মডেলের মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করো।"},undefined,()=>setStatus('3D ফাইল পড়া যায়নি। ফাইলটি সম্পূর্ণ ডাউনলোড হয়েছে কি না দেখো; আবার GLB নির্বাচন করো।'))}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hana-avatar-models',1);req.onupgradeneeded=()=>req.result.createObjectStore('models');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
