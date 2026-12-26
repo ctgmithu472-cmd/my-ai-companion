@@ -125,6 +125,17 @@
       </div>
     </div>
   </section>
+  <section class="customizer" aria-label="Hana voice settings">
+    <h2>🎙️ Hana-র কণ্ঠ নির্বাচন ও পরীক্ষা</h2>
+    <p class="muted">তোমার Android/Browser-এ যেসব voice পাওয়া যাচ্ছে, সেগুলো এখানে দেখাবে। প্রতিটি voice শুনে পছন্দেরটি নির্বাচন করো—নাম দেখে নারী কণ্ঠ নিশ্চিত বলা যায় না।</p>
+    <div class="custom-input">
+      <select id="hanaVoiceSelect" aria-label="Hana voice নির্বাচন" style="min-width:0;flex:1;background:#0b1526;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit">
+        <option value="">Device default voice</option>
+      </select>
+      <button type="button" class="primary" id="testHanaVoice">▶ Test</button>
+    </div>
+    <div class="selected-look" id="hanaVoiceStatus" aria-live="polite">Voice list লোড হচ্ছে…</div>
+  </section>
   <section class="chat" id="chat" aria-live="polite">
     <div class="msg bot">কেমন আছো? আজ কী নিয়ে কথা বলতে চাও?</div>
   </section>
@@ -182,23 +193,59 @@
 
   const companionAvatar=document.getElementById("companionAvatar");
   function setAvatarSpeaking(active){if(companionAvatar)companionAvatar.classList.toggle("speaking",!!active)}
-  function chooseHanaVoice(){
-    if(!("speechSynthesis" in window))return null;
+  let selectedHanaVoice=null;
+  const hanaVoiceSelect=document.getElementById("hanaVoiceSelect");
+  const hanaVoiceStatus=document.getElementById("hanaVoiceStatus");
+  function listHanaVoices(){
+    if(!("speechSynthesis" in window)){hanaVoiceStatus.textContent="এই browser-এ voice synthesis পাওয়া যায়নি।";return;}
     const voices=speechSynthesis.getVoices()||[];
-    const bn=voices.filter(v=>/^bn([_-]|$)/i.test(v.lang||""));
-    const femaleHints=/female|woman|girl|sadia|sara|priya|isha|tania|ritu|ananya|heera|jaya/i;
-    return bn.find(v=>femaleHints.test(v.name||""))||bn[0]||voices.find(v=>femaleHints.test(v.name||""))||null;
+    const previous=selectedHanaVoice;
+    hanaVoiceSelect.innerHTML='<option value="">Device default voice</option>';
+    voices.forEach((voice,index)=>{
+      const option=document.createElement("option");
+      option.value=String(index);
+      option.textContent=voice.name+" ("+voice.lang+")"+(voice.default?" — Default":"");
+      hanaVoiceSelect.appendChild(option);
+    });
+    if(previous){
+      const match=voices.findIndex(v=>v.voiceURI===previous.voiceURI&&v.name===previous.name&&v.lang===previous.lang);
+      if(match>=0)hanaVoiceSelect.value=String(match);
+      else selectedHanaVoice=null;
+    }
+    hanaVoiceStatus.textContent=voices.length
+      ?voices.length+"টি voice পাওয়া গেছে। একটি বেছে Test চাপো। বাংলা voice নাও থাকতে পারে।"
+      :"এখনো voice পাওয়া যায়নি। কিছুক্ষণ পর আবার চেষ্টা করো।";
   }
   function prepareHanaVoice(utterance){
-    utterance.lang="bn-BD";
+    utterance.lang=selectedHanaVoice?.lang||"bn-BD";
     utterance.rate=0.92;
-    utterance.pitch=1.14;
-    const voice=chooseHanaVoice();
-    if(voice)utterance.voice=voice;
+    utterance.pitch=1.08;
+    if(selectedHanaVoice)utterance.voice=selectedHanaVoice;
     return utterance;
   }
+  hanaVoiceSelect.addEventListener("change",()=>{
+    const voices=speechSynthesis.getVoices()||[];
+    const index=hanaVoiceSelect.value;
+    selectedHanaVoice=index===""?null:(voices[Number(index)]||null);
+    hanaVoiceStatus.textContent=selectedHanaVoice
+      ?"নির্বাচিত: "+selectedHanaVoice.name+" ("+selectedHanaVoice.lang+"). Test চাপ দিয়ে শুনে নাও।"
+      :"Device default voice নির্বাচন করা হয়েছে।";
+  });
+  document.getElementById("testHanaVoice").addEventListener("click",()=>{
+    if(!("speechSynthesis" in window)){hanaVoiceStatus.textContent="এই browser-এ voice synthesis সমর্থিত নয়।";return;}
+    const u=prepareHanaVoice(new SpeechSynthesisUtterance("হ্যালো, আমি হানা। তোমার সঙ্গে বাংলায় কথা বলার চেষ্টা করছি।"));
+    speechSynthesis.cancel();
+    u.onstart=()=>setAvatarSpeaking(true);
+    u.onend=()=>setAvatarSpeaking(false);
+    u.onerror=()=>{setAvatarSpeaking(false);hanaVoiceStatus.textContent="এই voice চালানো যায়নি। অন্য voice পরীক্ষা করো।";};
+    speechSynthesis.speak(u);
+    if(selectedHanaVoice)hanaVoiceStatus.textContent="শুনে দেখো: "+selectedHanaVoice.name+" ("+selectedHanaVoice.lang+").";
+    else hanaVoiceStatus.textContent="Device default voice পরীক্ষা হচ্ছে।";
+  });
   if("speechSynthesis" in window){
-    speechSynthesis.onvoiceschanged=()=>{chooseHanaVoice();};
+    listHanaVoices();
+    speechSynthesis.onvoiceschanged=listHanaVoices;
+    setTimeout(listHanaVoices,800);
   }
 
   window.addEventListener("hana-touch",event=>{
