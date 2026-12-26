@@ -129,6 +129,7 @@
       <label class="primary model-file-label" for="modelFile">📂 3D Model Load</label>
       <input id="modelFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
       <button type="button" id="resetModel">↻ Reset view</button>
+      <button type="button" id="exportModel">⬇️ Rigging-এর জন্য GLB Export</button>
       <button type="button" id="removeModel">Remove model</button>
     </div>
     <div class="model-status" id="modelStatus" aria-live="polite">Hana-র GLB ফাইল নির্বাচন করলে 3D মডেল এখানে দেখা যাবে।</div>
@@ -532,23 +533,44 @@ function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(35,ho
       currentModel.rotation.y=idleBaseY+Math.sin(now*0.72)*0.025;
       currentModel.rotation.z=0;
       currentModel.position.y=idleBaseYPosition+Math.sin(now*1.15)*0.012;
-      if(hanaMotion==="walk"){currentModel.position.y+=Math.abs(Math.sin(elapsed*8))*0.055;currentModel.rotation.z=Math.sin(elapsed*8)*0.035;currentModel.rotation.y=idleBaseY+Math.sin(elapsed*4)*0.08;}
-      else if(hanaMotion==="dance"){currentModel.position.y+=Math.abs(Math.sin(elapsed*7))*0.10;currentModel.rotation.z=Math.sin(elapsed*7)*0.13;currentModel.rotation.y=idleBaseY+Math.sin(elapsed*3.5)*0.32;}
-      else if(hanaMotion==="wave"){currentModel.rotation.z=Math.sin(elapsed*5)*0.07;currentModel.rotation.y=idleBaseY+Math.sin(elapsed*2)*0.06;}
-      else if(hanaMotion==="spin"){currentModel.rotation.y=idleBaseY+elapsed*2.3;}
-      else if(hanaMotion==="rest"){currentModel.position.y-=0.025;currentModel.rotation.z=Math.sin(now*.45)*.008;}
-      else if(hanaMotion==="shower"){currentModel.position.y+=Math.sin(elapsed*2)*.018;currentModel.rotation.y=idleBaseY+Math.sin(elapsed*1.3)*.035;}
-      else if(hanaMotion==="idle"){currentModel.rotation.y=idleBaseY+Math.sin(now*0.72)*0.025;}if(nodStart){const t=(performance.now()-nodStart)/520;if(t>=1){currentModel.rotation.x=nodBaseX;nodStart=0}else{const wave=Math.sin(Math.PI*t);currentModel.rotation.x=nodBaseX+0.055*wave}}const mouthValue=speechActive?0.25+Math.abs(Math.sin(now*11))*0.42:0;mouthMorphs.forEach(item=>{item.mesh.morphTargetInfluences[item.index]=mouthValue});const blinkPhase=(now%4.8)/4.8;const blinkValue=blinkPhase<0.035?Math.sin((blinkPhase/0.035)*Math.PI):0;blinkMorphs.forEach(item=>{item.mesh.morphTargetInfluences[item.index]=blinkValue});}controls.update();renderer.render(scene,camera)}animate();
+      if(hanaMotion==="idle"){currentModel.rotation.y=idleBaseY+Math.sin(now*0.72)*0.012;}if(nodStart){const t=(performance.now()-nodStart)/520;if(t>=1){currentModel.rotation.x=nodBaseX;nodStart=0}else{const wave=Math.sin(Math.PI*t);currentModel.rotation.x=nodBaseX+0.055*wave}}const mouthValue=speechActive?0.25+Math.abs(Math.sin(now*11))*0.42:0;mouthMorphs.forEach(item=>{item.mesh.morphTargetInfluences[item.index]=mouthValue});const blinkPhase=(now%4.8)/4.8;const blinkValue=blinkPhase<0.035?Math.sin((blinkPhase/0.035)*Math.PI):0;blinkMorphs.forEach(item=>{item.mesh.morphTargetInfluences[item.index]=blinkValue});}controls.update();renderer.render(scene,camera)}animate();
 renderer.domElement.addEventListener("pointerdown",event=>{pointerStart={x:event.clientX,y:event.clientY};});
 renderer.domElement.addEventListener("pointerup",event=>{if(!pointerStart)return;const moved=Math.hypot(event.clientX-pointerStart.x,event.clientY-pointerStart.y);pointerStart=null;if(moved<9 && Date.now()-lastTouchAt>500){lastTouchAt=Date.now();handleModelTap(event);}});
 }
-function clearModel(){if(animationMixer){animationMixer.stopAllAction();animationMixer=null}mouthMorphs=[];blinkMorphs=[];if(!currentModel)return;scene.remove(currentModel);currentModel.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose()});currentModel=null}
+function clearModel(){if(animationMixer){animationMixer.stopAllAction();animationMixer=null}animationClock=null;availableClips=[];mouthMorphs=[];blinkMorphs=[];if(!currentModel)return;scene.remove(currentModel);currentModel.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose()});currentModel=null}
 
-let hanaMotion="idle",motionStarted=0;
+let hanaMotion="idle",motionStarted=0,availableClips=[];
+function playRiggedAnimation(mode){
+  if(!animationMixer||!availableClips.length)return {played:false,reason:"no-clips"};
+  const patterns={
+    idle:/idle|stand|breath|rest/i,
+    walk:/walk|walking|locomotion/i,
+    dance:/dance|dancing|groove/i,
+    wave:/wave|waving|greet|salute/i,
+    spin:/spin|turn|twist/i,
+    rest:/sit|sitting|rest|idle|lie/i,
+    shower:/idle|stand|breath/i
+  };
+  const pattern=patterns[mode]||patterns.idle;
+  let clip=availableClips.find(item=>pattern.test(item.name));
+  if(!clip&&mode==="rest")clip=availableClips.find(item=>/idle|stand/i.test(item.name));
+  if(!clip&&mode==="shower")clip=availableClips.find(item=>/idle|stand/i.test(item.name));
+  if(!clip&&mode==="idle")clip=availableClips.find(item=>/idle|stand/i.test(item.name))||availableClips[0];
+  if(!clip)return {played:false,reason:"clip-missing"};
+  animationMixer.stopAllAction();
+  const action=animationMixer.clipAction(clip);
+  action.reset();action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;action.fadeIn(.18).play();
+  return {played:true,name:clip.name};
+}
 function setHanaMotion(mode,label){
   hanaMotion=mode;motionStarted=performance.now();
+  const result=playRiggedAnimation(mode);
   const node=document.getElementById("hanaCommandStatus");
-  if(node)node.textContent="Hana: "+label;
+  if(node){
+    if(result.played)node.textContent="Hana: "+label+" — "+result.name+" animation চলছে।";
+    else if(result.reason==="no-clips")node.textContent="Hana: "+label+" — এই মডেলে Rigged animation নেই। আগে GLB Rig করে animation-সহ import করতে হবে।";
+    else node.textContent="Hana: "+label+" — এই কাজের animation clip পাওয়া যায়নি। Rigged GLB-তে Walk/Dance/Wave clip যোগ করো।";
+  }
 }
 window.hanaCommand=function(raw){
   const q=String(raw||"").toLowerCase().replace(/[!?.,]/g," ").trim();
@@ -590,11 +612,23 @@ function handleModelTap(event){
   if(result.part==="মাথা"){nodBaseX=currentModel.rotation.x;nodStart=performance.now();}
   window.dispatchEvent(new CustomEvent("hana-touch",{detail:{message:"তুমি Hana-র "+result.part+"-এ ট্যাপ করেছ।",reply:result.reply,expression:result.expression,expressionLabel:result.expressionLabel}}));
 }
-function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);idleBaseY=currentModel.rotation.y;idleBaseYPosition=currentModel.position.y;scene.add(currentModel);let morphCount=0;currentModel.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){for(const [name,index] of Object.entries(o.morphTargetDictionary)){const key=name.toLowerCase();if(/mouth|jaw|viseme|lip|talk|open/.test(key)){mouthMorphs.push({mesh:o,index});morphCount++}if(/blink|eye.?close/.test(key))blinkMorphs.push({mesh:o,index})}}});if(gltf.animations&&gltf.animations.length){animationMixer=new THREE.AnimationMixer(currentModel);gltf.animations.forEach((clip,index)=>{if(index===0)animationMixer.clipAction(clip).play()});animationClock=new THREE.Clock()}controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();const hasRig=currentModel.getObjectByProperty('type','Bone')!==undefined;const features=(gltf.animations&&gltf.animations.length?' Animation clip চালু হয়েছে.':'')+(morphCount?' Mouth morph পাওয়া গেছে.':'');setStatus('Hana-র 3D Model লোড হয়েছে।'+features+(hasRig?' Rig পাওয়া গেছে।':' Rig পাওয়া যায়নি; basic idle motion চলছে।'));const touchStatus=document.getElementById("hanaTouchStatus");if(touchStatus)touchStatus.textContent="🌸 Hana প্রস্তুত! মডেলের মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করো।"},undefined,()=>setStatus('3D ফাইল পড়া যায়নি। ফাইলটি সম্পূর্ণ ডাউনলোড হয়েছে কি না দেখো; আবার GLB নির্বাচন করো।'))}
+function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);idleBaseY=currentModel.rotation.y;idleBaseYPosition=currentModel.position.y;scene.add(currentModel);let morphCount=0;currentModel.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){for(const [name,index] of Object.entries(o.morphTargetDictionary)){const key=name.toLowerCase();if(/mouth|jaw|viseme|lip|talk|open/.test(key)){mouthMorphs.push({mesh:o,index});morphCount++}if(/blink|eye.?close/.test(key))blinkMorphs.push({mesh:o,index})}}});availableClips=(gltf.animations||[]);if(availableClips.length){animationMixer=new THREE.AnimationMixer(currentModel);animationClock=new THREE.Clock();const idle=availableClips.find(clip=>/idle|stand|breath/i.test(clip.name));if(idle)animationMixer.clipAction(idle).play()}controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();const hasRig=currentModel.getObjectByProperty('type','Bone')!==undefined;const features=(gltf.animations&&gltf.animations.length?' Animation clip চালু হয়েছে.':'')+(morphCount?' Mouth morph পাওয়া গেছে.':'');setStatus('Hana-র 3D Model লোড হয়েছে।'+features+(hasRig?' Rig পাওয়া গেছে।':' Rig পাওয়া যায়নি; basic idle motion চলছে।'));const touchStatus=document.getElementById("hanaTouchStatus");if(touchStatus)touchStatus.textContent="🌸 Hana প্রস্তুত! মডেলের মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করো।"},undefined,()=>setStatus('3D ফাইল পড়া যায়নি। ফাইলটি সম্পূর্ণ ডাউনলোড হয়েছে কি না দেখো; আবার GLB নির্বাচন করো।'))}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hana-avatar-models',1);req.onupgradeneeded=()=>req.result.createObjectStore('models');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveModel(file){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(file,'hana-glb');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();setStatus('মডেল লোড হয়েছে এবং এই ডিভাইসে সংরক্ষিত হয়েছে।')}catch(e){setStatus('মডেল লোড হয়েছে, তবে browser-এ save হয়নি।')}}
 async function restoreModel(){try{const db=await openDB();const file=await new Promise((resolve,reject)=>{const tx=db.transaction('models','readonly'),req=tx.objectStore('models').get('hana-glb');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(file){modelUrl=URL.createObjectURL(file);showModel(modelUrl)}}catch(e){setStatus('Hana-র GLB ফাইলটি Load করো।')}}
 fileInput.addEventListener('change',async()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!/\.(glb|gltf)$/i.test(file.name)){setStatus('শুধু .glb অথবা .gltf ফাইল নির্বাচন করো।');return}if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=URL.createObjectURL(file);showModel(modelUrl);await saveModel(file)});
+document.getElementById('exportModel').addEventListener('click',async()=>{
+  try{
+    const db=await openDB();
+    const file=await new Promise((resolve,reject)=>{const tx=db.transaction('models','readonly'),req=tx.objectStore('models').get('hana-glb');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+    db.close();
+    if(!file){setStatus('Export করার মতো GLB পাওয়া যায়নি। আগে Hana-র 3D model load করো।');return}
+    const url=URL.createObjectURL(file),a=document.createElement('a');
+    a.href=url;a.download=(file.name&&/\.glb$/i.test(file.name))?file.name:'hana-avatar-original.glb';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    setStatus('Hana-র original GLB export হয়েছে। Rigging tool-এ এই ফাইলটি import করে rig + Walk, Dance, Wave animation-সহ নতুন GLB download করো।');
+  }catch(error){console.error(error);setStatus('GLB export করা যায়নি। Browser storage permission পরীক্ষা করো।')}
+});
 document.getElementById('resetModel').addEventListener('click',()=>{camera.position.set(0,.15,4);controls.target.set(0,0,0);controls.update()});
 document.getElementById('removeModel').addEventListener('click',async()=>{clearModel();if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=null;try{const db=await openDB();await new Promise(resolve=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').delete('hana-glb');tx.oncomplete=resolve});db.close()}catch(e){}setStatus('মডেল সরানো হয়েছে।')});
 try{init();restoreModel()}catch(e){console.error(e);setStatus('এই browser-এ WebGL viewer চালু হয়নি। Chrome দিয়ে চেষ্টা করো।')}
