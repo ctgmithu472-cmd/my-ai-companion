@@ -207,10 +207,14 @@
       option.textContent=voice.name+" ("+voice.lang+")"+(voice.default?" — Default":"");
       hanaVoiceSelect.appendChild(option);
     });
+    const savedVoiceURI=(()=>{try{return localStorage.getItem("hana-selected-voice-uri")||""}catch(e){return ""}})();
     if(previous){
       const match=voices.findIndex(v=>v.voiceURI===previous.voiceURI&&v.name===previous.name&&v.lang===previous.lang);
       if(match>=0)hanaVoiceSelect.value=String(match);
       else selectedHanaVoice=null;
+    }else if(savedVoiceURI){
+      const match=voices.findIndex(v=>v.voiceURI===savedVoiceURI);
+      if(match>=0){selectedHanaVoice=voices[match];hanaVoiceSelect.value=String(match);}
     }
     hanaVoiceStatus.textContent=voices.length
       ?voices.length+"টি voice পাওয়া গেছে। একটি বেছে Test চাপো। বাংলা voice নাও থাকতে পারে।"
@@ -227,6 +231,7 @@
     const voices=speechSynthesis.getVoices()||[];
     const index=hanaVoiceSelect.value;
     selectedHanaVoice=index===""?null:(voices[Number(index)]||null);
+    try{if(selectedHanaVoice)localStorage.setItem("hana-selected-voice-uri",selectedHanaVoice.voiceURI);else localStorage.removeItem("hana-selected-voice-uri")}catch(e){}
     hanaVoiceStatus.textContent=selectedHanaVoice
       ?"নির্বাচিত: "+selectedHanaVoice.name+" ("+selectedHanaVoice.lang+"). Test চাপ দিয়ে শুনে নাও।"
       :"Device default voice নির্বাচন করা হয়েছে।";
