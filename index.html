@@ -47,7 +47,7 @@
     .model-controls button,.model-file-label{height:44px;min-height:44px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;padding:0 16px;border-radius:14px;cursor:pointer}
     #modelFile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0)}
     .model-status{font-size:12px;color:#c9d5ee;line-height:1.5;margin-top:8px}
-    .model-hint{font-size:11px;color:#9aabc5;line-height:1.5;margin:8px 2px 0}
+    .model-hint{font-size:11px;color:#9aabc5;line-height:1.5;margin:8px 2px 0}.touch-status{margin-top:9px;padding:10px 12px;border:1px solid #46557c;border-radius:12px;background:#17243b;color:#e0e7ff;font-size:13px;line-height:1.5}
     .customizer{background:#121d30;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}.customizer h2{font-size:17px;margin:0 0 6px}.muted{color:var(--muted);font-size:12px;line-height:1.5}.outfit-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.outfit-row button{height:auto;min-height:38px;padding:8px 12px;font-size:13px;border:1px solid #344766;background:#1a2941}.outfit-row button.selected{background:#596fc9;border-color:#9aaaff}.custom-input{display:flex;gap:8px;margin-top:8px}.custom-input input{min-width:0;flex:1;background:#0b1526;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit}.selected-look{font-size:13px;color:#d6dcff;margin-top:8px}
     .chat{max-height:calc(100vh - 660px)}
     @media(min-width:600px){.app{padding-top:28px}.intro{padding:24px}.chat{max-height:calc(100vh - 520px)}}
@@ -111,7 +111,7 @@
       <button type="button" id="removeModel">Remove model</button>
     </div>
     <div class="model-status" id="modelStatus" aria-live="polite">Hana-র GLB ফাইল নির্বাচন করলে 3D মডেল এখানে দেখা যাবে।</div>
-    <p class="model-hint">মোবাইলে এক আঙুলে ঘোরাও, দুই আঙুলে zoom করো। মডেলটি এই ডিভাইসের IndexedDB-তে সংরক্ষিত হবে। এই GLB-তে built-in animation নেই; তাই lip-sync এখনো আলাদা কাজ।</p>
+    <p class="model-hint">মোবাইলে এক আঙুলে ঘোরাও, দুই আঙুলে zoom করো। মডেলটি এই ডিভাইসের IndexedDB-তে সংরক্ষিত হবে। এই GLB-তে built-in animation নেই; তাই lip-sync এখনো আলাদা কাজ।</p><div class="touch-status" id="hanaTouchStatus" aria-live="polite">🌸 মডেল লোড হলে মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করে দেখো।</div>
   </section>
   <section class="avatar-stage">
     <div class="avatar-face" id="companionAvatar" role="img" aria-label="Korean drama inspired fictional woman avatar"><span class="avatar-eyes"></span><span class="avatar-nose"></span><span class="avatar-mouth"></span></div>
@@ -182,6 +182,18 @@
 
   const companionAvatar=document.getElementById("companionAvatar");
   function setAvatarSpeaking(active){if(companionAvatar)companionAvatar.classList.toggle("speaking",!!active)}
+  window.addEventListener("hana-touch",event=>{
+    const detail=event.detail||{},status=document.getElementById("hanaTouchStatus");
+    if(status)status.textContent="🌸 "+detail.message;
+    const answer=detail.reply||"টাচটি বুঝেছি।";
+    add(answer,"bot");
+    if(voiceOn && "speechSynthesis" in window){
+      speechSynthesis.cancel();
+      const utterance=new SpeechSynthesisUtterance(answer);utterance.lang="bn-BD";
+      utterance.onstart=()=>setAvatarSpeaking(true);utterance.onend=()=>setAvatarSpeaking(false);utterance.onerror=()=>setAvatarSpeaking(false);
+      speechSynthesis.speak(utterance);
+    }
+  });
   function add(text,who){
     const el=document.createElement('div');
     el.className='msg '+who;
@@ -410,11 +422,37 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const host=document.getElementById('hana3dViewer'),status=document.getElementById('modelStatus'),fileInput=document.getElementById('modelFile');
-let scene,camera,renderer,controls,currentModel=null,modelUrl=null;
+let scene,camera,renderer,controls,currentModel=null,modelUrl=null;\nconst raycaster=new THREE.Raycaster(),touchPointer=new THREE.Vector2();let pointerStart=null,lastTouchAt=0;
 function setStatus(t){status.textContent=t}
-function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(35,host.clientWidth/host.clientHeight,.01,1000);camera.position.set(0,1.2,4);renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=1;controls.maxDistance=9;scene.add(new THREE.HemisphereLight(0xffffff,0x77708c,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0xb8c7ff,1.2);fill.position.set(-4,2,-3);scene.add(fill);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(host);function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate()}
+function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(35,host.clientWidth/host.clientHeight,.01,1000);camera.position.set(0,1.2,4);renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=1;controls.maxDistance=9;scene.add(new THREE.HemisphereLight(0xffffff,0x77708c,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0xb8c7ff,1.2);fill.position.set(-4,2,-3);scene.add(fill);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(host);function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+renderer.domElement.addEventListener("pointerdown",event=>{pointerStart={x:event.clientX,y:event.clientY};});
+renderer.domElement.addEventListener("pointerup",event=>{if(!pointerStart)return;const moved=Math.hypot(event.clientX-pointerStart.x,event.clientY-pointerStart.y);pointerStart=null;if(moved<9 && Date.now()-lastTouchAt>500){lastTouchAt=Date.now();handleModelTap(event);}});
+}
 function clearModel(){if(!currentModel)return;scene.remove(currentModel);currentModel.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose()});currentModel=null}
-function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);scene.add(currentModel);controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();setStatus('Hana-র 3D Model লোড হয়েছে। আঙুল দিয়ে ঘুরিয়ে দেখো।')},undefined,()=>setStatus('3D ফাইল পড়া যায়নি। ফাইলটি সম্পূর্ণ ডাউনলোড হয়েছে কি না দেখো; আবার GLB নির্বাচন করো।'))}
+
+function describeTouchedPart(point){
+  const bounds=new THREE.Box3().setFromObject(currentModel),size=bounds.getSize(new THREE.Vector3());
+  const y=size.y?(point.y-bounds.min.y)/size.y:0.5;
+  const x=size.x?(point.x-(bounds.min.x+bounds.max.x)/2)/size.x:0;
+  if(y>0.78)return {part:"মাথা",reply:"তুমি Hana-র মাথার জায়গায় ট্যাপ করেছ। এটি ভার্চুয়াল টাচ—Hana জায়গাটি চিনেছে।"};
+  if(y>0.58 && Math.abs(x)>0.22)return {part:"হাত/বাহু",reply:"তুমি Hana-র হাত বা বাহুর জায়গায় ট্যাপ করেছ। Hana তোমার টাচের জায়গাটি চিনেছে।"};
+  if(y>0.58)return {part:"কাঁধ",reply:"তুমি Hana-র কাঁধের জায়গায় ট্যাপ করেছ। Hana জায়গাটি চিনেছে।"};
+  if(y>0.36)return {part:"শরীরের মাঝের অংশ",reply:"তুমি Hana-র শরীরের মাঝের অংশে ট্যাপ করেছ। এটি শুধু ভার্চুয়াল প্রতিক্রিয়া।"};
+  if(y>0.12)return {part:"পা",reply:"তুমি Hana-র পায়ের জায়গায় ট্যাপ করেছ। Hana টাচের জায়গাটি চিনেছে।"};
+  return {part:"পায়ের পাতা",reply:"তুমি Hana-র পায়ের পাতার জায়গায় ট্যাপ করেছ। Hana জায়গাটি চিনেছে।"};
+}
+function handleModelTap(event){
+  if(!currentModel||!renderer)return;
+  const rect=renderer.domElement.getBoundingClientRect();
+  touchPointer.x=((event.clientX-rect.left)/rect.width)*2-1;
+  touchPointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
+  raycaster.setFromCamera(touchPointer,camera);
+  const hits=raycaster.intersectObject(currentModel,true);
+  if(!hits.length)return;
+  const result=describeTouchedPart(hits[0].point);
+  window.dispatchEvent(new CustomEvent("hana-touch",{detail:{message:"তুমি Hana-র "+result.part+"-এ ট্যাপ করেছ।",reply:result.reply}}));
+}
+function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);scene.add(currentModel);controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();setStatus('Hana-র 3D Model লোড হয়েছে। আঙুল দিয়ে ঘুরিয়ে দেখো।');const touchStatus=document.getElementById("hanaTouchStatus");if(touchStatus)touchStatus.textContent="🌸 Hana প্রস্তুত! মডেলের মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করো।"},undefined,()=>setStatus('3D ফাইল পড়া যায়নি। ফাইলটি সম্পূর্ণ ডাউনলোড হয়েছে কি না দেখো; আবার GLB নির্বাচন করো।'))}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hana-avatar-models',1);req.onupgradeneeded=()=>req.result.createObjectStore('models');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveModel(file){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(file,'hana-glb');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();setStatus('মডেল লোড হয়েছে এবং এই ডিভাইসে সংরক্ষিত হয়েছে।')}catch(e){setStatus('মডেল লোড হয়েছে, তবে browser-এ save হয়নি।')}}
 async function restoreModel(){try{const db=await openDB();const file=await new Promise((resolve,reject)=>{const tx=db.transaction('models','readonly'),req=tx.objectStore('models').get('hana-glb');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(file){modelUrl=URL.createObjectURL(file);showModel(modelUrl)}}catch(e){setStatus('Hana-র GLB ফাইলটি Load করো।')}}
