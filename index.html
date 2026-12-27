@@ -528,7 +528,7 @@ let scene,camera,renderer,controls,currentModel=null,modelUrl=null,animationMixe
 let nodStart=0,nodBaseX=0,idleBaseY=0,idleBaseYPosition=0,speechActive=false,mouthMorphs=[],blinkMorphs=[];
 const raycaster=new THREE.Raycaster(),touchPointer=new THREE.Vector2();let pointerStart=null,lastTouchAt=0;
 function setStatus(t){status.textContent=t}
-function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(35,host.clientWidth/host.clientHeight,.01,1000);camera.position.set(0,1.2,4);renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=1;controls.maxDistance=9;scene.add(new THREE.HemisphereLight(0xffffff,0x77708c,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0xb8c7ff,1.2);fill.position.set(-4,2,-3);scene.add(fill);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(host);function animate(){requestAnimationFrame(animate);const delta=animationClock?Math.min(animationClock.getDelta(),0.05):0;if(animationMixer)animationMixer.update(delta);if(currentModel){const now=performance.now()*0.001,elapsed=(performance.now()-motionStarted)*0.001;
+function init(){scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(35,host.clientWidth/host.clientHeight,.01,1000);camera.position.set(0,1.2,4);renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=1;controls.maxDistance=9;scene.add(new THREE.HemisphereLight(0xffffff,0x77708c,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0xb8c7ff,1.2);fill.position.set(-4,2,-3);scene.add(fill);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(host);function animate(){requestAnimationFrame(animate);const delta=animationClock?Math.min(animationClock.getDelta(),0.05):0;if(animationMixer)animationMixer.update(delta);applyHanaProceduralMotion(performance.now());if(currentModel){const now=performance.now()*0.001,elapsed=(performance.now()-motionStarted)*0.001;
       currentModel.rotation.x=nodStart?currentModel.rotation.x:Math.sin(now*0.72)*0.006;
       currentModel.rotation.y=idleBaseY+Math.sin(now*0.72)*0.025;
       currentModel.rotation.z=0;
@@ -540,7 +540,54 @@ renderer.domElement.addEventListener("pointerup",event=>{if(!pointerStart)return
 function clearModel(){if(animationMixer){animationMixer.stopAllAction();animationMixer=null}animationClock=null;availableClips=[];mouthMorphs=[];blinkMorphs=[];if(!currentModel)return;scene.remove(currentModel);currentModel.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const m of (Array.isArray(o.material)?o.material:[o.material]))m.dispose()});currentModel=null}
 
 let hanaMotion="idle",motionStarted=0,availableClips=[];
+let hanaBones={},hanaBoneBase=new Map();
+function captureHanaBones(root){
+  hanaBones={};hanaBoneBase=new Map();
+  const wanted=["Hips","Spine","Chest","UpperChest","RightUpperArm","RightLowerArm","RightHand","LeftUpperArm","LeftLowerArm","LeftHand","RightUpperLeg","RightLowerLeg","RightFoot","LeftUpperLeg","LeftLowerLeg","LeftFoot"];
+  root.traverse(o=>{
+    if(!o.isBone)return;
+    const key=o.name.replace(/[^a-z0-9]/gi,"").toLowerCase();
+    const match=wanted.find(name=>name.toLowerCase()===key);
+    if(match){hanaBones[match]=o;hanaBoneBase.set(match,o.rotation.clone());}
+  });
+}
+function restoreHanaBones(){
+  for(const [name,base] of hanaBoneBase){const bone=hanaBones[name];if(bone)bone.rotation.copy(base);}
+}
+function applyHanaProceduralMotion(nowMs){
+  if(!currentModel||!hanaBoneBase.size)return;
+  if(hanaMotion!=="dance"&&hanaMotion!=="wave")return;
+  restoreHanaBones();
+  const t=(nowMs-motionStarted)*0.001;
+  const set=(name,x=0,y=0,z=0)=>{
+    const bone=hanaBones[name],base=hanaBoneBase.get(name);
+    if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);
+  };
+  if(hanaMotion==="wave"){
+    set("RightUpperArm",0,0,-1.08);
+    set("RightLowerArm",0,0,-0.62+Math.sin(t*5.2)*0.34);
+    set("RightHand",0,Math.sin(t*5.2+0.6)*0.22,0.08);
+    set("Chest",0,Math.sin(t*1.8)*0.025,0);
+  }else{
+    const beat=Math.sin(t*4.4),step=Math.sin(t*4.4);
+    set("Hips",0,Math.sin(t*2.2)*0.10,0);
+    set("Spine",0,Math.sin(t*2.2+0.5)*0.07,0);
+    set("Chest",0,Math.sin(t*2.2+1)*0.10,Math.sin(t*4.4)*0.035);
+    set("RightUpperArm",0,0,-0.38+beat*0.12);
+    set("LeftUpperArm",0,0,0.38-beat*0.12);
+    set("RightLowerArm",0.22+Math.max(0,beat)*0.12,0,-0.12);
+    set("LeftLowerArm",0.22+Math.max(0,-beat)*0.12,0,0.12);
+    set("RightUpperLeg",step*0.15,0,0);
+    set("LeftUpperLeg",-step*0.15,0,0);
+    set("RightLowerLeg",Math.max(0,-step)*0.20,0,0);
+    set("LeftLowerLeg",Math.max(0,step)*0.20,0,0);
+    set("RightFoot",-Math.max(0,step)*0.08,0,0);
+    set("LeftFoot",-Math.max(0,-step)*0.08,0,0);
+  }
+}
 function playRiggedAnimation(mode){
+  if(mode==="dance"||mode==="wave")return {played:true,name:"procedural "+mode};
+  restoreHanaBones();
   if(!animationMixer||!availableClips.length)return {played:false,reason:"no-clips"};
   const patterns={
     idle:/^idle$/i,
@@ -568,10 +615,11 @@ function playRiggedAnimation(mode){
 }
 function setHanaMotion(mode,label){
   hanaMotion=mode;motionStarted=performance.now();
+  if(mode==="dance"||mode==="wave"){if(animationMixer)animationMixer.stopAllAction();}
   const result=playRiggedAnimation(mode);
   const node=document.getElementById("hanaCommandStatus");
   if(node){
-    if(result.played)node.textContent="Hana: "+label+" — "+result.name+" animation চলছে।";
+    if(result.played)node.textContent="Hana: "+label+" — "+(mode==="dance"?"হাত, শরীর ও হালকা পায়ের স্টেপের procedural animation":mode==="wave"?"হাত উঁচু করে নাড়ানোর procedural animation":result.name)+" চলছে।";
     else if(result.reason==="no-clips")node.textContent="Hana: "+label+" — এই মডেলে Rigged animation নেই। আগে GLB Rig করে animation-সহ import করতে হবে।";
     else node.textContent="Hana: "+label+" — এই কাজের animation clip পাওয়া যায়নি। Rigged GLB-তে Walk/Dance/Wave clip যোগ করো।";
   }
@@ -621,7 +669,7 @@ function handleModelTap(event){
   if(result.part==="মাথা"){nodBaseX=currentModel.rotation.x;nodStart=performance.now();}
   window.dispatchEvent(new CustomEvent("hana-touch",{detail:{message:"তুমি Hana-র "+result.part+"-এ ট্যাপ করেছ।",reply:result.reply,expression:result.expression,expressionLabel:result.expressionLabel}}));
 }
-function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);idleBaseY=currentModel.rotation.y;idleBaseYPosition=currentModel.position.y;scene.add(currentModel);let morphCount=0;currentModel.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){for(const [name,index] of Object.entries(o.morphTargetDictionary)){const key=name.toLowerCase();if(/mouth|jaw|viseme|lip|talk|open/.test(key)){mouthMorphs.push({mesh:o,index});morphCount++}if(/blink|eye.?close/.test(key))blinkMorphs.push({mesh:o,index})}}});availableClips=(gltf.animations||[]);if(availableClips.length){animationMixer=new THREE.AnimationMixer(currentModel);animationClock=new THREE.Clock();const idle=availableClips.find(clip=>/idle|stand|breath/i.test(clip.name));if(idle)animationMixer.clipAction(idle).play()}controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();const hasRig=currentModel.getObjectByProperty('type','Bone')!==undefined;const features=(gltf.animations&&gltf.animations.length?' Animation clip চালু হয়েছে.':'')+(morphCount?' Mouth morph পাওয়া গেছে.':'');setStatus('Hana-র 3D Model লোড হয়েছে।'+features+(hasRig?' Rig পাওয়া গেছে।':' Rig পাওয়া যায়নি; basic idle motion চলছে।'));const touchStatus=document.getElementById("hanaTouchStatus");if(touchStatus)touchStatus.textContent="🌸 Hana প্রস্তুত! মডেলের মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করো।"},undefined,()=>setStatus('3D ফাইল পড়া যায়নি। ফাইলটি সম্পূর্ণ ডাউনলোড হয়েছে কি না দেখো; আবার GLB নির্বাচন করো।'))}
+function showModel(url){setStatus('3D Model load হচ্ছে…');new GLTFLoader().load(url,gltf=>{clearModel();currentModel=gltf.scene;const box=new THREE.Box3().setFromObject(currentModel),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());currentModel.position.sub(center);const maxDim=Math.max(size.x,size.y,size.z)||1;currentModel.scale.setScalar(2.5/maxDim);idleBaseY=currentModel.rotation.y;idleBaseYPosition=currentModel.position.y;scene.add(currentModel);captureHanaBones(currentModel);let morphCount=0;currentModel.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetInfluences){for(const [name,index] of Object.entries(o.morphTargetDictionary)){const key=name.toLowerCase();if(/mouth|jaw|viseme|lip|talk|open/.test(key)){mouthMorphs.push({mesh:o,index});morphCount++}if(/blink|eye.?close/.test(key))blinkMorphs.push({mesh:o,index})}}});availableClips=(gltf.animations||[]);if(availableClips.length){animationMixer=new THREE.AnimationMixer(currentModel);animationClock=new THREE.Clock();const idle=availableClips.find(clip=>/idle|stand|breath/i.test(clip.name));if(idle)animationMixer.clipAction(idle).play()}controls.target.set(0,0,0);camera.position.set(0,.15,4);controls.update();const hasRig=currentModel.getObjectByProperty('type','Bone')!==undefined;const features=(gltf.animations&&gltf.animations.length?' Animation clip চালু হয়েছে.':'')+(morphCount?' Mouth morph পাওয়া গেছে.':'');setStatus('Hana-র 3D Model লোড হয়েছে।'+features+(hasRig?' Rig পাওয়া গেছে।':' Rig পাওয়া যায়নি; basic idle motion চলছে।'));const touchStatus=document.getElementById("hanaTouchStatus");if(touchStatus)touchStatus.textContent="🌸 Hana প্রস্তুত! মডেলের মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করো।"},undefined,()=>setStatus('3D ফাইল পড়া যায়নি। ফাইলটি সম্পূর্ণ ডাউনলোড হয়েছে কি না দেখো; আবার GLB নির্বাচন করো।'))}
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hana-avatar-models',1);req.onupgradeneeded=()=>req.result.createObjectStore('models');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveModel(file){try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').put(file,'hana-glb');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();setStatus('মডেল লোড হয়েছে এবং এই ডিভাইসে সংরক্ষিত হয়েছে।')}catch(e){setStatus('মডেল লোড হয়েছে, তবে browser-এ save হয়নি।')}}
 async function restoreModel(){try{const db=await openDB();const file=await new Promise((resolve,reject)=>{const tx=db.transaction('models','readonly'),req=tx.objectStore('models').get('hana-glb');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});db.close();if(file){modelUrl=URL.createObjectURL(file);showModel(modelUrl)}}catch(e){setStatus('Hana-র GLB ফাইলটি Load করো।')}}
