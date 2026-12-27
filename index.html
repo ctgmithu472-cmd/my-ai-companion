@@ -543,23 +543,27 @@ let hanaMotion="idle",motionStarted=0,availableClips=[];
 function playRiggedAnimation(mode){
   if(!animationMixer||!availableClips.length)return {played:false,reason:"no-clips"};
   const patterns={
-    idle:/idle|stand|breath|rest/i,
+    idle:/^idle$/i,
+    talk:/bow idle|talk|speak/i,
+    sit:/sit down|sitting/i,
+    stand:/stand up|standing/i,
     walk:/walk|walking|locomotion/i,
     dance:/dance|dancing|groove/i,
     wave:/wave|waving|greet|salute/i,
     spin:/spin|turn|twist/i,
-    rest:/sit|sitting|rest|idle|lie/i,
+    rest:/lie idle|lying|rest/i,
     shower:/idle|stand|breath/i
   };
   const pattern=patterns[mode]||patterns.idle;
   let clip=availableClips.find(item=>pattern.test(item.name));
-  if(!clip&&mode==="rest")clip=availableClips.find(item=>/idle|stand/i.test(item.name));
-  if(!clip&&mode==="shower")clip=availableClips.find(item=>/idle|stand/i.test(item.name));
-  if(!clip&&mode==="idle")clip=availableClips.find(item=>/idle|stand/i.test(item.name))||availableClips[0];
+  if(!clip&&mode==="rest")clip=availableClips.find(item=>/lie idle|lie/i.test(item.name));
+  if(!clip&&mode==="shower")clip=availableClips.find(item=>/^idle$/i.test(item.name));
+  if(!clip&&mode==="idle")clip=availableClips.find(item=>/^idle$/i.test(item.name))||availableClips[0];
   if(!clip)return {played:false,reason:"clip-missing"};
   animationMixer.stopAllAction();
   const action=animationMixer.clipAction(clip);
-  action.reset();action.setLoop(THREE.LoopRepeat,Infinity);action.clampWhenFinished=false;action.fadeIn(.18).play();
+  const oneShot=mode==="sit"||mode==="stand";
+  action.reset();action.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);action.clampWhenFinished=oneShot;action.fadeIn(.2).play();
   return {played:true,name:clip.name};
 }
 function setHanaMotion(mode,label){
@@ -580,7 +584,9 @@ window.hanaCommand=function(raw){
   else if(/(নাচো|নাচ|dance)/.test(q)){mode="dance";label="নাচের অ্যানিমেশন চলছে";}
   else if(/(হাত নাড়াও|হাত নাড়াও|হাই বলো|wave)/.test(q)){mode="wave";label="হাত নাড়ানোর ভঙ্গি চলছে";}
   else if(/(ঘুরো|ঘোরো|turn|spin)/.test(q)){mode="spin";label="ঘোরার অ্যানিমেশন চলছে";}
-  else if(/(বিশ্রাম|বসো|ঘুম|rest|relax)/.test(q)){mode="rest";label="বিশ্রামের ভঙ্গি চলছে";}
+  else if(/(বসো|বসে পড়ো|sit down)/.test(q)){mode="sit";label="বসে পড়ার অ্যানিমেশন চলছে";}
+  else if(/(দাঁড়াও|দাঁড়াও|উঠে দাঁড়াও|stand up)/.test(q)){mode="stand";label="দাঁড়ানোর অ্যানিমেশন চলছে";}
+  else if(/(বিশ্রাম|শুয়ে পড়ো|শুয়ে পড়ো|ঘুম|rest|relax)/.test(q)){mode="rest";label="বিশ্রামের ভঙ্গি চলছে";}
   else if(/(গোসল|স্নান|shower|bath)/.test(q)){mode="shower";label="গোসলের প্রতীকী মোড চালু—মডেলটি পোশাক পরা অবস্থাতেই থাকবে";}
   else return false;
   setHanaMotion(mode,label);
@@ -588,7 +594,10 @@ window.hanaCommand=function(raw){
   return true;
 };
 document.querySelectorAll("[data-hana-command]").forEach(button=>button.addEventListener("click",()=>window.hanaCommand(button.dataset.hanaCommand)));
-window.addEventListener("hana-speaking",event=>{speechActive=!!(event.detail&&event.detail.active)});
+window.addEventListener("hana-speaking",event=>{
+  speechActive=!!(event.detail&&event.detail.active);
+  if(animationMixer&&availableClips.length)playRiggedAnimation(speechActive?"talk":"idle");
+});
 function describeTouchedPart(point){
   const bounds=new THREE.Box3().setFromObject(currentModel),size=bounds.getSize(new THREE.Vector3());
   const y=size.y?(point.y-bounds.min.y)/size.y:0.5;
