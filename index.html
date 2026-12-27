@@ -319,7 +319,10 @@
         pending.textContent=answer;
         conversationHistory.push({role:'user',content:text},{role:'assistant',content:answer});
         conversationHistory=conversationHistory.slice(-12);
-        try{localStorage.setItem('my-companion-chat',chat.innerHTML)}catch(e){}
+        try{
+          localStorage.setItem('my-companion-chat',chat.innerHTML);
+          localStorage.setItem('my-companion-conversation',JSON.stringify(conversationHistory));
+        }catch(e){}
         if(voiceOn && 'speechSynthesis' in window){
           const u=prepareHanaVoice(new SpeechSynthesisUtterance(answer));speechSynthesis.cancel();
           u.onstart=()=>setAvatarSpeaking(true);u.onend=()=>setAvatarSpeaking(false);u.onerror=()=>setAvatarSpeaking(false);
@@ -516,6 +519,11 @@
   try{
     const savedChat=localStorage.getItem('my-companion-chat');
     if(savedChat)chat.innerHTML=savedChat;
+    const savedConversation=localStorage.getItem('my-companion-conversation');
+    if(savedConversation){
+      const parsed=JSON.parse(savedConversation);
+      if(Array.isArray(parsed))conversationHistory=parsed.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-12);
+    }
     const savedOutfit=localStorage.getItem('my-companion-outfit');
     if(savedOutfit)selectedLook.textContent='নির্বাচিত পোশাক: '+savedOutfit;
   }catch(e){}
