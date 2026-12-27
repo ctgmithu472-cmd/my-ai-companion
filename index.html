@@ -595,7 +595,17 @@ function playRiggedAnimation(mode){
   if(!clip&&mode==="idle")clip=availableClips.find(item=>/^idle$/i.test(item.name))||availableClips[0];
   if(!clip)return {played:false,reason:"clip-missing"};
   animationMixer.stopAllAction();
-  const action=animationMixer.clipAction(clip);
+  let playableClip=clip;
+  if(mode==="sit"||mode==="stand"){
+    // Keep the leg rig in its authored rest pose: these clips were made for a different leg pose.
+    // Also hold pelvis height so the torso animation cannot stretch the legs.
+    const stableTracks=clip.tracks.filter(track=>
+      !/(left|right)(upperleg|lowerleg|foot|toes)\\.(quaternion|rotation)$/i.test(track.name) &&
+      !/^hips\\.(position|translation)$/i.test(track.name)
+    );
+    playableClip=new THREE.AnimationClip(clip.name+" - stable leg preview",clip.duration,stableTracks);
+  }
+  const action=animationMixer.clipAction(playableClip);
   const oneShot=mode==="sit"||mode==="stand";
   action.reset();action.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);action.clampWhenFinished=oneShot;action.fadeIn(.2).play();
   return {played:true,name:clip.name};
@@ -606,7 +616,8 @@ function setHanaMotion(mode,label){
   const result=playRiggedAnimation(mode);
   const node=document.getElementById("hanaCommandStatus");
   if(node){
-    if(result.played)node.textContent="Hana: "+label+" — "+(mode==="dance"?"ছোট হাতের procedural movement":result.name)+" চলছে।";
+    if(result.played&&(mode==="sit"||mode==="stand"))node.textContent="Hana: "+label+" — পায়ের joint স্থির রেখে upper-body preview চলছে; এটি এখনো পূর্ণ বসা/দাঁড়ানোর ভঙ্গি নয়।";
+    else if(result.played)node.textContent="Hana: "+label+" — "+(mode==="dance"?"ছোট হাতের procedural movement":result.name)+" চলছে।";
     else if(result.reason==="no-clips")node.textContent="Hana: "+label+" — এই মডেলে animation clip পাওয়া যায়নি।";
     else node.textContent="Hana: "+label+" — এই কাজের animation clip পাওয়া যায়নি। এই GLB-তে ওই clip যোগ করলে কাজটি চলবে।";
   }
@@ -615,8 +626,9 @@ window.hanaCommand=function(raw){
   const q=String(raw||"").toLowerCase().replace(/[!?.,]/g," ").trim();
   let mode=null,label="";
   if(/(বসো|বসে পড়ো|sit down|দাঁড়াও|দাঁড়াও|উঠে দাঁড়াও|stand up)/.test(q)){
-    const node=document.getElementById("hanaCommandStatus");
-    if(node)node.textContent="Hana: বসা/দাঁড়ানোর animation আপাতত বন্ধ রাখা হয়েছে—পায়ের pose ঠিক করার পর আবার চালু হবে।";
+    mode=/(বসো|বসে পড়ো|sit down)/.test(q)?"sit":"stand";
+    label=mode==="sit"?"বসার preview":"দাঁড়ানোর preview";
+    setHanaMotion(mode,label);
     return true;
   }
   if(/(stop|থামো|বন্ধ করো|থাম)/.test(q)){mode="idle";label="থেমে গেছে";}
