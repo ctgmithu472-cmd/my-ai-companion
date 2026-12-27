@@ -564,25 +564,17 @@ function applyHanaProceduralMotion(nowMs){
     if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);
   };
   if(hanaMotion==="wave"){
-    set("RightUpperArm",0,0,-1.08);
-    set("RightLowerArm",0,0,-0.62+Math.sin(t*5.2)*0.34);
-    set("RightHand",0,Math.sin(t*5.2+0.6)*0.22,0.08);
-    set("Chest",0,Math.sin(t*1.8)*0.025,0);
+    // Raise the upper arm in the opposite local direction; keep torso, head and legs untouched.
+    set("RightUpperArm",0,0,1.08);
+    set("RightLowerArm",0,0,-0.48+Math.sin(t*5.2)*0.30);
+    set("RightHand",0,Math.sin(t*5.2+0.6)*0.18,0.04);
   }else{
-    const beat=Math.sin(t*4.4),step=Math.sin(t*4.4);
-    set("Hips",0,Math.sin(t*2.2)*0.10,0);
-    set("Spine",0,Math.sin(t*2.2+0.5)*0.07,0);
-    set("Chest",0,Math.sin(t*2.2+1)*0.10,Math.sin(t*4.4)*0.035);
-    set("RightUpperArm",0,0,-0.38+beat*0.12);
-    set("LeftUpperArm",0,0,0.38-beat*0.12);
-    set("RightLowerArm",0.22+Math.max(0,beat)*0.12,0,-0.12);
-    set("LeftLowerArm",0.22+Math.max(0,-beat)*0.12,0,0.12);
-    set("RightUpperLeg",step*0.15,0,0);
-    set("LeftUpperLeg",-step*0.15,0,0);
-    set("RightLowerLeg",Math.max(0,-step)*0.20,0,0);
-    set("LeftLowerLeg",Math.max(0,step)*0.20,0,0);
-    set("RightFoot",-Math.max(0,step)*0.08,0,0);
-    set("LeftFoot",-Math.max(0,-step)*0.08,0,0);
+    // Stable in-place dance: only small arm motions; preserve face, torso and corrected legs.
+    const beat=Math.sin(t*4.0);
+    set("RightUpperArm",0,0,-0.22+beat*0.10);
+    set("LeftUpperArm",0,0,0.22-beat*0.10);
+    set("RightLowerArm",0.12+Math.max(0,beat)*0.08,0,-0.06);
+    set("LeftLowerArm",0.12+Math.max(0,-beat)*0.08,0,0.06);
   }
 }
 function playRiggedAnimation(mode){
