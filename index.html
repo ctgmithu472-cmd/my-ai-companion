@@ -579,7 +579,7 @@ function setHanaMotion(mode,label){
 window.hanaCommand=function(raw){
   const q=String(raw||"").toLowerCase().replace(/[!?.,]/g," ").trim();
   let mode=null,label="";
-  if(/(stop|থামো|বন্ধ করো|থাম|দাঁড়াও)/.test(q)){mode="idle";label="থেমে গেছে";}
+  if(/(stop|থামো|বন্ধ করো|থাম)/.test(q)){mode="idle";label="থেমে গেছে";}
   else if(/(হাঁটো|হাঁট|চলো|walk)/.test(q)){mode="walk";label="হাঁটার অ্যানিমেশন চলছে";}
   else if(/(নাচো|নাচ|dance)/.test(q)){mode="dance";label="নাচের অ্যানিমেশন চলছে";}
   else if(/(হাত নাড়াও|হাত নাড়াও|হাই বলো|wave)/.test(q)){mode="wave";label="হাত নাড়ানোর ভঙ্গি চলছে";}
