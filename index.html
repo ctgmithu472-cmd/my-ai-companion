@@ -657,8 +657,9 @@ window.hanaCommand=function(raw){
 };
 document.querySelectorAll("[data-hana-command]").forEach(button=>button.addEventListener("click",()=>window.hanaCommand(button.dataset.hanaCommand)));
 window.addEventListener("hana-speaking",event=>{
+  // Do not play a rigged talk clip: it can deform the face on this GLB.
+  // Keep the existing idle/body animation unchanged while voice playback runs.
   speechActive=!!(event.detail&&event.detail.active);
-  if(animationMixer&&availableClips.length)playRiggedAnimation(speechActive?"talk":"idle");
 });
 function describeTouchedPart(point){
   // Prefer the nearest rig bone so touch labels follow Hana's actual body parts.
