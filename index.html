@@ -600,8 +600,8 @@ function playRiggedAnimation(mode){
     // Keep the leg rig in its authored rest pose: these clips were made for a different leg pose.
     // Also hold pelvis height so the torso animation cannot stretch the legs.
     const stableTracks=clip.tracks.filter(track=>
-      !/(left|right)(upperleg|lowerleg|foot|toes)\\.(quaternion|rotation)$/i.test(track.name) &&
-      !/^hips\\.(position|translation)$/i.test(track.name)
+      !/(left|right)(upperleg|lowerleg|foot|toes)\.(quaternion|rotation)$/i.test(track.name) &&
+      !/^hips\.(position|translation)$/i.test(track.name)
     );
     playableClip=new THREE.AnimationClip(clip.name+" - stable leg preview",clip.duration,stableTracks);
   }
