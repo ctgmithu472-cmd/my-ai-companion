@@ -634,15 +634,43 @@ window.addEventListener("hana-speaking",event=>{
   if(animationMixer&&availableClips.length)playRiggedAnimation(speechActive?"talk":"idle");
 });
 function describeTouchedPart(point){
+  // Prefer the nearest rig bone so touch labels follow Hana's actual body parts.
+  currentModel.updateMatrixWorld(true);
+  const candidates=[];
+  currentModel.traverse(object=>{
+    if(!object.isBone)return;
+    const name=object.name.toLowerCase().replace(/[^a-z0-9]/g,"");
+    let part=null;
+    if(/head|neck/.test(name))part="মাথা";
+    else if(/hand|wrist|upperarm|lowerarm|forearm|shoulder|clavicle/.test(name))part="হাত/বাহু";
+    else if(/chest|spine|hips|pelvis/.test(name))part="শরীরের মাঝের অংশ";
+    else if(/upperleg|lowerleg|thigh|calf|knee|foot|toe/.test(name))part="পা";
+    if(part){
+      const position=object.getWorldPosition(new THREE.Vector3());
+      candidates.push({part,distance:position.distanceTo(point)});
+    }
+  });
+  candidates.sort((a,b)=>a.distance-b.distance);
   const bounds=new THREE.Box3().setFromObject(currentModel),size=bounds.getSize(new THREE.Vector3());
-  const y=size.y?(point.y-bounds.min.y)/size.y:0.5;
-  const x=size.x?(point.x-(bounds.min.x+bounds.max.x)/2)/size.x:0;
-  if(y>0.78)return {part:"মাথা",expression:"happy",expressionLabel:"খুশি",reply:"তুমি Hana-র মাথার জায়গায় ট্যাপ করেছ। Hana খুশির expression দেখাচ্ছে—এটি ভার্চুয়াল প্রতিক্রিয়া।"};
-  if(y>0.58 && Math.abs(x)>0.22)return {part:"হাত/বাহু",expression:"happy",expressionLabel:"হাসিখুশি",reply:"তুমি Hana-র হাত বা বাহুর জায়গায় ট্যাপ করেছ। Hana হাসিখুশি expression দেখাচ্ছে।"};
-  if(y>0.58)return {part:"কাঁধ",expression:"curious",expressionLabel:"কৌতূহলী",reply:"তুমি Hana-র কাঁধের জায়গায় ট্যাপ করেছ। Hana কৌতূহলী expression দেখাচ্ছে।"};
-  if(y>0.36)return {part:"শরীরের মাঝের অংশ",expression:"surprised",expressionLabel:"অবাক",reply:"তুমি Hana-র শরীরের মাঝের অংশে ট্যাপ করেছ। Hana অবাক expression দেখাচ্ছে।"};
-  if(y>0.12)return {part:"পা",expression:"calm",expressionLabel:"শান্ত",reply:"তুমি Hana-র পায়ের জায়গায় ট্যাপ করেছ। Hana শান্ত expression দেখাচ্ছে।"};
-  return {part:"পায়ের পাতা",expression:"calm",expressionLabel:"স্বাভাবিক",reply:"তুমি Hana-র পায়ের পাতার জায়গায় ট্যাপ করেছ। Hana স্বাভাবিক expression দেখাচ্ছে।"};
+  const threshold=Math.max(size.x,size.y,size.z)*0.22;
+  let part=candidates.length&&candidates[0].distance<threshold?candidates[0].part:null;
+  if(!part){
+    const y=size.y?(point.y-bounds.min.y)/size.y:0.5;
+    const x=size.x?(point.x-(bounds.min.x+bounds.max.x)/2)/size.x:0;
+    if(y>0.78)part="মাথা";
+    else if(y>0.58&&Math.abs(x)>0.22)part="হাত/বাহু";
+    else if(y>0.58)part="কাঁধ";
+    else if(y>0.36)part="শরীরের মাঝের অংশ";
+    else part="পা";
+  }
+  const responses={
+    "মাথা":{expression:"happy",expressionLabel:"খুশি",reply:"তুমি Hana-র মাথার জায়গায় ট্যাপ করেছ। Hana একটি ছোট ভার্চুয়াল মাথা নেড়ে প্রতিক্রিয়া দিচ্ছে।"},
+    "হাত/বাহু":{expression:"happy",expressionLabel:"হাসিখুশি",reply:"তুমি Hana-র হাত বা বাহুর জায়গায় ট্যাপ করেছ। Hana হাসিখুশি expression দেখাচ্ছে।"},
+    "কাঁধ":{expression:"curious",expressionLabel:"কৌতূহলী",reply:"তুমি Hana-র কাঁধের জায়গায় ট্যাপ করেছ। Hana কৌতূহলী expression দেখাচ্ছে।"},
+    "শরীরের মাঝের অংশ":{expression:"surprised",expressionLabel:"অবাক",reply:"তুমি Hana-র শরীরের মাঝের অংশে ট্যাপ করেছ। Hana অবাক expression দেখাচ্ছে।"},
+    "পা":{expression:"calm",expressionLabel:"শান্ত",reply:"তুমি Hana-র পায়ের জায়গায় ট্যাপ করেছ। Hana শান্ত expression দেখাচ্ছে।"}
+  };
+  return {part,...responses[part]};
 }
 function handleModelTap(event){
   if(!currentModel||!renderer)return;
