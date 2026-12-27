@@ -556,19 +556,14 @@ function restoreHanaBones(){
 }
 function applyHanaProceduralMotion(nowMs){
   if(!currentModel||!hanaBoneBase.size)return;
-  if(hanaMotion!=="dance"&&hanaMotion!=="wave")return;
+  if(hanaMotion!=="dance")return;
   restoreHanaBones();
   const t=(nowMs-motionStarted)*0.001;
   const set=(name,x=0,y=0,z=0)=>{
     const bone=hanaBones[name],base=hanaBoneBase.get(name);
     if(bone&&base)bone.rotation.set(base.x+x,base.y+y,base.z+z);
   };
-  if(hanaMotion==="wave"){
-    // Raise the upper arm in the opposite local direction; keep torso, head and legs untouched.
-    set("RightUpperArm",0,0,1.08);
-    set("RightLowerArm",0,0,-0.48+Math.sin(t*5.2)*0.30);
-    set("RightHand",0,Math.sin(t*5.2+0.6)*0.18,0.04);
-  }else{
+  {
     // Stable in-place dance: only small arm motions; preserve face, torso and corrected legs.
     const beat=Math.sin(t*4.0);
     set("RightUpperArm",0,0,-0.22+beat*0.10);
@@ -578,7 +573,7 @@ function applyHanaProceduralMotion(nowMs){
   }
 }
 function playRiggedAnimation(mode){
-  if(mode==="dance"||mode==="wave")return {played:true,name:"procedural "+mode};
+  if(mode==="dance")return {played:true,name:"procedural dance"};
   restoreHanaBones();
   if(!animationMixer||!availableClips.length)return {played:false,reason:"no-clips"};
   const patterns={
@@ -588,7 +583,7 @@ function playRiggedAnimation(mode){
     stand:/stand up|standing/i,
     walk:/walk|walking|locomotion/i,
     dance:/dance|dancing|groove/i,
-    wave:/wave|waving|greet|salute/i,
+    wave:/^wave$/i,
     spin:/spin|turn|twist/i,
     rest:/lie idle|lying|rest/i,
     shower:/idle|stand|breath/i
@@ -607,7 +602,7 @@ function playRiggedAnimation(mode){
 }
 function setHanaMotion(mode,label){
   hanaMotion=mode;motionStarted=performance.now();
-  if(mode==="dance"||mode==="wave"){if(animationMixer)animationMixer.stopAllAction();}
+  if(mode==="dance"){if(animationMixer)animationMixer.stopAllAction();}
   const result=playRiggedAnimation(mode);
   const node=document.getElementById("hanaCommandStatus");
   if(node){
