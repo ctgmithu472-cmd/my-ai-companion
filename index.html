@@ -116,6 +116,8 @@
       <button type="button" data-hana-command="নাচো">💃 নাচো</button>
       <button type="button" data-hana-command="হাত নাড়াও">👋 হাত নাড়াও</button>
       <button type="button" data-hana-command="ঘুরো">🔄 ঘুরো</button>
+      <button type="button" data-hana-command="বসো">🪑 বসো</button>
+      <button type="button" data-hana-command="দাঁড়াও">🧍 দাঁড়াও</button>
       <button type="button" data-hana-command="বিশ্রাম নাও">🧘 বিশ্রাম</button>
       <button type="button" data-hana-command="গোসলের মোড চালু করো">🚿 গোসলের মোড</button>
       <button type="button" data-hana-command="থামো">⏹ থামো</button>
@@ -133,7 +135,7 @@
       <button type="button" id="removeModel">Remove model</button>
     </div>
     <div class="model-status" id="modelStatus" aria-live="polite">Hana-র GLB ফাইল নির্বাচন করলে 3D মডেল এখানে দেখা যাবে।</div>
-    <p class="model-hint">মোবাইলে এক আঙুলে ঘোরাও, দুই আঙুলে zoom করো। মডেলটি এই ডিভাইসের IndexedDB-তে সংরক্ষিত হবে। এই GLB-তে built-in rig/animation নেই; তাই 3D মডেলে আপাতত হালকা idle sway ও head-tap nod আছে। সত্যিকারের lip-sync/মাথা-চোখের আলাদা নড়াচড়ার জন্য rigged model লাগবে।</p><div class="touch-status" id="hanaTouchStatus" aria-live="polite">🌸 মডেল লোড হলে মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করে দেখো।</div>
+    <p class="model-hint">মোবাইলে এক আঙুলে ঘোরাও, দুই আঙুলে zoom করো। মডেলটি এই ডিভাইসের IndexedDB-তে সংরক্ষিত হবে। Rigged GLB-তে থাকা animation clip স্বয়ংক্রিয়ভাবে ব্যবহার হবে। কোনো কাজের clip না থাকলে অ্যাপ সেটি জানাবে; Dance আপাতত শুধু নিরাপদ ছোট হাতের নড়াচড়া।</p><div class="touch-status" id="hanaTouchStatus" aria-live="polite">🌸 মডেল লোড হলে মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করে দেখো।</div>
   </section>
   <section class="avatar-stage">
     <div class="avatar-face" id="companionAvatar" role="img" aria-label="Korean drama inspired fictional woman avatar"><span class="avatar-eyes"></span><span class="avatar-nose"></span><span class="avatar-mouth"></span></div>
@@ -606,9 +608,9 @@ function setHanaMotion(mode,label){
   const result=playRiggedAnimation(mode);
   const node=document.getElementById("hanaCommandStatus");
   if(node){
-    if(result.played)node.textContent="Hana: "+label+" — "+(mode==="dance"?"হাত, শরীর ও হালকা পায়ের স্টেপের procedural animation":mode==="wave"?"হাত উঁচু করে নাড়ানোর procedural animation":result.name)+" চলছে।";
-    else if(result.reason==="no-clips")node.textContent="Hana: "+label+" — এই মডেলে Rigged animation নেই। আগে GLB Rig করে animation-সহ import করতে হবে।";
-    else node.textContent="Hana: "+label+" — এই কাজের animation clip পাওয়া যায়নি। Rigged GLB-তে Walk/Dance/Wave clip যোগ করো।";
+    if(result.played)node.textContent="Hana: "+label+" — "+(mode==="dance"?"ছোট হাতের procedural movement":result.name)+" চলছে।";
+    else if(result.reason==="no-clips")node.textContent="Hana: "+label+" — এই মডেলে animation clip পাওয়া যায়নি।";
+    else node.textContent="Hana: "+label+" — এই কাজের animation clip পাওয়া যায়নি। এই GLB-তে ওই clip যোগ করলে কাজটি চলবে।";
   }
 }
 window.hanaCommand=function(raw){
