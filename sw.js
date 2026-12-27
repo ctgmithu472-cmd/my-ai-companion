@@ -1,4 +1,4 @@
-const CACHE = "my-ai-companion-v22";
+const CACHE = "my-ai-companion-v23";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
