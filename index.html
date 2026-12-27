@@ -116,8 +116,6 @@
       <button type="button" data-hana-command="নাচো">💃 নাচো</button>
       <button type="button" data-hana-command="হাত নাড়াও">👋 হাত নাড়াও</button>
       <button type="button" data-hana-command="ঘুরো">🔄 ঘুরো</button>
-      <button type="button" data-hana-command="বসো">🪑 বসো</button>
-      <button type="button" data-hana-command="দাঁড়াও">🧍 দাঁড়াও</button>
       <button type="button" data-hana-command="বিশ্রাম নাও">🧘 বিশ্রাম</button>
       <button type="button" data-hana-command="গোসলের মোড চালু করো">🚿 গোসলের মোড</button>
       <button type="button" data-hana-command="থামো">⏹ থামো</button>
@@ -616,6 +614,11 @@ function setHanaMotion(mode,label){
 window.hanaCommand=function(raw){
   const q=String(raw||"").toLowerCase().replace(/[!?.,]/g," ").trim();
   let mode=null,label="";
+  if(/(বসো|বসে পড়ো|sit down|দাঁড়াও|দাঁড়াও|উঠে দাঁড়াও|stand up)/.test(q)){
+    const node=document.getElementById("hanaCommandStatus");
+    if(node)node.textContent="Hana: বসা/দাঁড়ানোর animation আপাতত বন্ধ রাখা হয়েছে—পায়ের pose ঠিক করার পর আবার চালু হবে।";
+    return true;
+  }
   if(/(stop|থামো|বন্ধ করো|থাম)/.test(q)){mode="idle";label="থেমে গেছে";}
   else if(/(হাঁটো|হাঁট|চলো|walk)/.test(q)){mode="walk";label="হাঁটার অ্যানিমেশন চলছে";}
   else if(/(নাচো|নাচ|dance)/.test(q)){mode="dance";label="নাচের অ্যানিমেশন চলছে";}
