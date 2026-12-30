@@ -35,7 +35,7 @@ The legacy `AI_API_KEY` secret mode remains supported as an optional fallback. N
 - Camera preview is local to the device; it does not record or upload video.
 - Outfit selection saves a label; it does not generate or change an avatar image.
 - No account login or cloud sync.
-- No Android APK has been built from this repository yet.
+- An Android debug APK build workflow is now included at `.github/workflows/build-android-apk.yml`; it must complete successfully before an installable APK artifact exists.\n- The current avatar call is turn-by-turn browser speech recognition + text-to-speech, not a continuous real-time WebRTC video call. Speech recognition availability depends on the browser/device; test in Android Chrome. The optional camera preview is local only.
 - External AI/video services may have usage limits or costs; a free unlimited service cannot be promised.
 
 ## Run
