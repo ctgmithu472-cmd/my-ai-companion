@@ -1,0 +1,87 @@
+name: Build Maya Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "call.js"
+      - "sw.js"
+      - "manifest.json"
+      - "icon.svg"
+      - ".github/workflows/build-android-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare Capacitor project
+        run: |
+          mkdir -p android-build/www
+          cp index.html call.js sw.js manifest.json icon.svg android-build/www/
+          cd android-build
+          cat > package.json <<'EOF'
+          {
+            "name": "maya-ai-companion-android",
+            "version": "1.0.0",
+            "private": true,
+            "type": "module",
+            "scripts": {
+              "android:sync": "cap sync android"
+            },
+            "dependencies": {
+              "@capacitor/android": "^6.2.1",
+              "@capacitor/core": "^6.2.1"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.2.1"
+            }
+          }
+          EOF
+          cat > capacitor.config.ts <<'EOF'
+          import type { CapacitorConfig } from '@capacitor/cli';
+          const config: CapacitorConfig = {
+            appId: 'com.mycompanion.hana',
+            appName: 'Maya AI Companion',
+            webDir: 'www',
+            bundledWebRuntime: false
+          };
+          export default config;
+          EOF
+          npm install
+          npx cap add android
+          npx cap sync android
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          marker='<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+          permissions='\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />'
+          if 'android.permission.RECORD_AUDIO' not in s:
+              s=s.replace(marker, marker+permissions)
+          p.write_text(s)
+          PY
+      - name: Build debug APK
+        working-directory: android-build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maya-AI-Companion-APK
+          path: android-build/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
