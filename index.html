@@ -56,6 +56,8 @@
     .model-status{font-size:12px;color:#c9d5ee;line-height:1.5;margin-top:8px}
     .model-hint{font-size:11px;color:#9aabc5;line-height:1.5;margin:8px 2px 0}.touch-status{margin-top:9px;padding:10px 12px;border:1px solid #46557c;border-radius:12px;background:#17243b;color:#e0e7ff;font-size:13px;line-height:1.5}
     .customizer{background:#121d30;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}.customizer h2{font-size:17px;margin:0 0 6px}.muted{color:var(--muted);font-size:12px;line-height:1.5}.outfit-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.outfit-row button{height:auto;min-height:38px;padding:8px 12px;font-size:13px;border:1px solid #344766;background:#1a2941}.outfit-row button.selected{background:#596fc9;border-color:#9aaaff}.custom-input{display:flex;gap:8px;margin-top:8px}.custom-input input{min-width:0;flex:1;background:#0b1526;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit}.selected-look{font-size:13px;color:#d6dcff;margin-top:8px}
+
+    .ai-call-panel{background:linear-gradient(145deg,#1c2c4a,#25203e);border:1px solid #53618b;border-radius:22px;padding:16px;margin:0 0 14px}.ai-call-panel h2{font-size:18px;margin:0 0 6px}.call-self-view{width:100%;max-height:190px;object-fit:cover;border-radius:15px;margin-top:10px;transform:scaleX(-1)}.call-start{background:linear-gradient(135deg,#258c70,#32a889)}.call-end{background:#9b394e}.call-status{font-size:13px;color:#dbe4ff;line-height:1.5;margin-top:10px}
     .chat{max-height:calc(100vh - 660px)}
     @media(min-width:600px){.app{padding-top:28px}.intro{padding:24px}.chat{max-height:calc(100vh - 520px)}}
   </style>
@@ -137,6 +139,14 @@
     </div>
     <div class="model-status" id="modelStatus" aria-live="polite">Hana-র GLB ফাইল নির্বাচন করলে 3D মডেল এখানে দেখা যাবে।</div>
     <p class="model-hint">মোবাইলে এক আঙুলে ঘোরাও, দুই আঙুলে zoom করো। মডেলটি এই ডিভাইসের IndexedDB-তে সংরক্ষিত হবে। Rigged GLB-তে থাকা animation clip স্বয়ংক্রিয়ভাবে ব্যবহার হবে। কোনো কাজের clip না থাকলে অ্যাপ সেটি জানাবে; Dance আপাতত শুধু নিরাপদ ছোট হাতের নড়াচড়া।</p><div class="touch-status" id="hanaTouchStatus" aria-live="polite">🌸 মডেল লোড হলে মাথা, হাত, কাঁধ বা অন্য জায়গায় আলতো ট্যাপ করে দেখো।</div>
+  </section>
+  <section class="ai-call-panel" aria-label="AI Avatar Video Call">
+    <h2>📞 Hana — AI Avatar Call</h2>
+    <p class="muted">বাংলায় কথা বলো; Hana Online AI থেকে উত্তর দিয়ে কণ্ঠে বলবে। ক্যামেরা ঐচ্ছিক। এটি turn-by-turn AI voice call, এখনো real-time WebRTC video call নয়।</p>
+    <label class="muted"><input id="callCameraToggle" type="checkbox"> কলের সময় নিজের ক্যামেরা দেখাও (ঐচ্ছিক)</label>
+    <video id="callSelfView" class="call-self-view" autoplay playsinline muted hidden></video>
+    <div class="call-actions"><button id="startAvatarCall" class="call-start" type="button">▶ Start AI Call</button><button id="endAvatarCall" class="call-end" type="button" disabled>■ End Call</button></div>
+    <div id="avatarCallStatus" class="call-status" aria-live="polite">Worker URL Save ও Test করার পর Start Call চাপো।</div>
   </section>
   <section class="avatar-stage">
     <div class="avatar-face" id="companionAvatar" role="img" aria-label="Korean drama inspired fictional woman avatar"><span class="avatar-eyes"></span><span class="avatar-nose"></span><span class="avatar-mouth"></span></div>
@@ -742,5 +752,6 @@ document.getElementById('resetModel').addEventListener('click',()=>{camera.posit
 document.getElementById('removeModel').addEventListener('click',async()=>{clearModel();if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=null;try{const db=await openDB();await new Promise(resolve=>{const tx=db.transaction('models','readwrite');tx.objectStore('models').delete('hana-glb');tx.oncomplete=resolve});db.close()}catch(e){}setStatus('মডেল সরানো হয়েছে।')});
 try{init();restoreModel()}catch(e){console.error(e);setStatus('এই browser-এ WebGL viewer চালু হয়নি। Chrome দিয়ে চেষ্টা করো।')}
 </script>
+<script src="call.js"></script>
 </body>
 </html>
