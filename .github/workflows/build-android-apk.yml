@@ -50,15 +50,12 @@ jobs:
             }
           }
           EOF
-          cat > capacitor.config.ts <<'EOF'
-          import type { CapacitorConfig } from '@capacitor/cli';
-          const config: CapacitorConfig = {
-            appId: 'com.mycompanion.hana',
-            appName: 'Maya AI Companion',
-            webDir: 'www',
-            bundledWebRuntime: false
-          };
-          export default config;
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.mycompanion.hana",
+            "appName": "Maya AI Companion",
+            "webDir": "www"
+          }
           EOF
           npm install
           npx cap add android
