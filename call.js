@@ -30,7 +30,10 @@
     if(!url){sayStatus("আগে Online AI সংযোগে Worker URL সংরক্ষণ করো।");addMessage("Online AI চালু করতে Worker URL সেট করা প্রয়োজন।","bot");return;}
     busy=true;sayStatus("Hana উত্তর তৈরি করছে…");
     try{
-      requestController=new AbortController();\n      const timeout=setTimeout(()=>requestController&&requestController.abort(),30000);\n      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...history,{role:"user",content:text}].slice(-12)}),signal:requestController.signal});\n      clearTimeout(timeout);
+      requestController=new AbortController();
+      const timeout=setTimeout(()=>requestController&&requestController.abort(),30000);
+      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...history,{role:"user",content:text}].slice(-12)}),signal:requestController.signal});
+      clearTimeout(timeout);
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"AI সার্ভার উত্তর দেয়নি");
       const answer=String(data.reply||"").trim();
@@ -67,7 +70,8 @@
     startListening();
   }
   function end(){
-    active=false;start.disabled=false;stop.disabled=true;\n    if(requestController){requestController.abort();requestController=null;}
+    active=false;start.disabled=false;stop.disabled=true;
+    if(requestController){requestController.abort();requestController=null;}
     if(recognition){try{recognition.onend=null;recognition.stop()}catch(e){}recognition=null;}
     if("speechSynthesis" in window)speechSynthesis.cancel();
     speaking(false);
