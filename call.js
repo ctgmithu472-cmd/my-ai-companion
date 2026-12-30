@@ -4,7 +4,7 @@
   const status=document.getElementById("avatarCallStatus");
   const video=document.getElementById("callSelfView");
   const chat=document.getElementById("chat");
-  let active=false,recognition=null,stream=null,busy=false,history=[];
+  let active=false,recognition=null,stream=null,busy=false,history=[],requestController=null;
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const sayStatus=t=>{status.textContent=t};
   const addMessage=(t,who)=>{const el=document.createElement("div");el.className="msg "+who;el.textContent=t;chat.appendChild(el);chat.scrollTop=chat.scrollHeight;};
@@ -30,7 +30,7 @@
     if(!url){sayStatus("আগে Online AI সংযোগে Worker URL সংরক্ষণ করো।");addMessage("Online AI চালু করতে Worker URL সেট করা প্রয়োজন।","bot");return;}
     busy=true;sayStatus("Hana উত্তর তৈরি করছে…");
     try{
-      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...history,{role:"user",content:text}].slice(-12)}),signal:AbortSignal.timeout(30000)});
+      requestController=new AbortController();\n      const timeout=setTimeout(()=>requestController&&requestController.abort(),30000);\n      const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...history,{role:"user",content:text}].slice(-12)}),signal:requestController.signal});\n      clearTimeout(timeout);
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"AI সার্ভার উত্তর দেয়নি");
       const answer=String(data.reply||"").trim();
@@ -43,7 +43,7 @@
     finally{busy=false;if(active)startListening();}
   }
   function startListening(){
-    if(!active||busy||!SR)return;
+    if(!active||busy||!SR||("speechSynthesis" in window&&speechSynthesis.speaking))return;
     try{
       recognition=new SR();recognition.lang="bn-BD";recognition.continuous=false;recognition.interimResults=false;
       recognition.onstart=()=>sayStatus("Hana শুনছে—এখন কথা বলো।");
@@ -67,7 +67,7 @@
     startListening();
   }
   function end(){
-    active=false;start.disabled=false;stop.disabled=true;
+    active=false;start.disabled=false;stop.disabled=true;\n    if(requestController){requestController.abort();requestController=null;}
     if(recognition){try{recognition.onend=null;recognition.stop()}catch(e){}recognition=null;}
     if("speechSynthesis" in window)speechSynthesis.cancel();
     speaking(false);
