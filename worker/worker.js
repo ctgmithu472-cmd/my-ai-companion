@@ -12,8 +12,10 @@ function json(data,status,headers={}){
 export default {
   async fetch(request,env){
     const origin=request.headers.get("Origin")||"";
-    const allowed=env.ALLOWED_ORIGIN||"";
-    const originAllowed=Boolean(allowed && origin===allowed);
+    // ALLOWED_ORIGIN accepts one origin or a comma-separated allowlist.
+    // Keep the published web origin and add https://localhost for the Capacitor Android WebView.
+    const allowedOrigins=(env.ALLOWED_ORIGIN||"").split(",").map(value=>value.trim()).filter(Boolean);
+    const originAllowed=Boolean(origin && allowedOrigins.includes(origin));
     const cors={
       "Access-Control-Allow-Origin":originAllowed?origin:"null",
       "Vary":"Origin",
